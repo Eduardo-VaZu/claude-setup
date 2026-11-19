@@ -17,7 +17,8 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 | Backup before compacting | Saves the full conversation (`.jsonl` and a readable `.md`) to `~/.claude/backups/`, last 20 |
 | Context at start | Claude receives the date, OS and git state (~40–80 tokens) |
 | Session log | One row per session in `~/.claude/logs/YYYY-MM.md`: date, folder, duration, turns, edits and topic |
-| Catppuccin theme | Theme family from [matcra587/claude-themes](https://github.com/matcra587/claude-themes) (colors only, no code). Pick the variant with `/theme` |
+| Catppuccin theme (desktop app) | `catppuccin-desktop` mod: Latte in light mode, Mocha in dark mode, following the app's light/dark setting. Applies by itself at session start |
+| Catppuccin theme (terminal) | Theme family from [matcra587/claude-themes](https://github.com/matcra587/claude-themes) (colors only, no code) for Claude Code in a terminal. Pick the variant with `/theme` |
 | `session-files` mod | **Files** side pane with what Claude read (👁), edited (✏️) or created (✨) in the session, grouped by folder. Opens by itself or with `/files` |
 | `next-steps` mod | Band above the prompt after each turn, with one-click buttons: **Explain the error**, **Run the tests**, **View the diff**, **Commit** (keys 1–3). Fixed rules, no model calls |
 
@@ -137,5 +138,6 @@ claude plugin uninstall caveman@caveman
 claude plugin uninstall catppuccin@claude-themes
 claude plugin uninstall session-files@claude-setup
 claude plugin uninstall next-steps@claude-setup
+claude plugin uninstall catppuccin-desktop@claude-setup
 ```
 And the RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).

@@ -32,11 +32,18 @@ function textOf(content) {
 }
 
 // A prompt the person typed: not a tool result, not a subagent, not a slash-command wrapper.
+// What the person typed, without the blocks the app adds around it
+// (<system-reminder>…</system-reminder> and similar tagged sections).
+function promptText(entry) {
+  const raw = textOf(entry && entry.message && entry.message.content);
+  return raw.replace(/<([a-z][\w-]*)[^>]*>[\s\S]*?<\/\1>/gi, '').trim();
+}
+
 function isUserPrompt(entry) {
   if (!entry || entry.type !== 'user' || entry.isSidechain || entry.isMeta) return false;
   const content = entry.message && entry.message.content;
   if (Array.isArray(content) && content.some((b) => b && b.type === 'tool_result')) return false;
-  const text = textOf(content).trim();
+  const text = promptText(entry);
   return text.length > 0 && !text.startsWith('<');
 }
 
@@ -55,4 +62,4 @@ const localDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 const localTime = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const safeName = (s) => String(s || 'session').replace(/[^\w.-]+/g, '-').slice(0, 60);
 
-module.exports = { claudeDir, enabled, readStdin, readJsonl, textOf, isUserPrompt, assistantText, toolUses, pad, localDate, localTime, safeName };
+module.exports = { claudeDir, enabled, readStdin, readJsonl, textOf, promptText, isUserPrompt, assistantText, toolUses, pad, localDate, localTime, safeName };

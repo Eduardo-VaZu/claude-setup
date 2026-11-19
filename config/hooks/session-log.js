@@ -33,7 +33,7 @@ try {
       const edits = entries.reduce((n, e) => n + L.toolUses(e).filter((t) => EDIT_TOOLS.has(t.name)).length, 0);
       let topic = '';
       if (L.enabled('SESSION_LOG_TOPIC')) {
-        topic = cell(L.textOf(prompts[0].message.content));
+        topic = cell(L.promptText(prompts[0]));
         if (topic.length > 60) topic = topic.slice(0, 57) + '...';
       }
       const row = [

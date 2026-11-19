@@ -179,11 +179,14 @@ They need Claude Code 2.1.319 or later. They show in the CLI and the desktop app
 
 ### Catppuccin theme
 
-Installs `catppuccin@claude-themes`. The package only holds JSON color files, no hooks or code. After installing:
-```text
-/theme
-```
-and pick **Latte** (light), **Frappé**, **Macchiato** or **Mocha** (dark). If it doesn't show, run `/reload-plugins`. Use the **(ANSI)** variants only if your terminal uses the Catppuccin palette.
+The desktop app and the terminal take themes in different ways, so there are two pieces:
+
+| Where | Piece | How to use it |
+|---|---|---|
+| **Desktop app** | `catppuccin-desktop` mod (`plugins/catppuccin-desktop`) | Nothing to pick: it paints the app at session start, **Latte** in light mode and **Mocha** in dark mode, following the app's light/dark setting. In the desktop app `/theme` opens the app settings, not a theme list |
+| **Terminal** (`claude` CLI) | `catppuccin@claude-themes` (JSON color files only, no hooks or code) | Run `/theme` and pick **Latte**, **Frappé**, **Macchiato** or **Mocha**. If it doesn't show, run `/reload-plugins`. Use the **(ANSI)** variants only if your terminal uses the Catppuccin palette |
+
+The desktop colors live in `plugins/catppuccin-desktop/hooks/palette.js` (Catppuccin's official hex values). `make-colors.js` beside it turns them into the app's full palette; leave it as it is. To stop the look, uninstall the mod: `claude plugin uninstall catppuccin-desktop@claude-setup`.
 
 ### Files pane (`plugins/session-files`)
 
@@ -277,5 +280,6 @@ claude plugin uninstall caveman@caveman
 claude plugin uninstall catppuccin@claude-themes
 claude plugin uninstall session-files@claude-setup
 claude plugin uninstall next-steps@claude-setup
+claude plugin uninstall catppuccin-desktop@claude-setup
 ```
 RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).

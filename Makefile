@@ -44,6 +44,7 @@ config-dry:
 validate:
 	$(CLAUDE) plugin validate plugins/session-files
 	$(CLAUDE) plugin validate plugins/next-steps
+	$(CLAUDE) plugin validate plugins/catppuccin-desktop
 	$(CLAUDE) plugin validate .
 
 test:

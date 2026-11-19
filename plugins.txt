@@ -8,9 +8,10 @@
 DietrichGebert/ponytail   ponytail@ponytail
 JuliusBrussee/caveman     caveman@caveman
 
-# Theme (then pick the variant with /theme)
+# Theme for Claude Code in the terminal (then pick the variant with /theme)
 matcra587/claude-themes   catppuccin@claude-themes
 
-# Own mods (this repo)
+# Own mods (this repo); catppuccin-desktop is the same theme for the desktop app
+./                        catppuccin-desktop@claude-setup
 ./                        session-files@claude-setup
 ./                        next-steps@claude-setup

@@ -152,7 +152,9 @@ else
     [[ "$source" == ./* ]] && source="$REPO/${source#./}"
     market="${plugin#*@}"
     if [[ "$ADDED" == *" $market "* ]]; then :
-    elif in_file "$market" "$KNOWN"; then note "marketplace $market already added"
+    elif in_file "$market" "$KNOWN"; then
+      # Refresh it so plugins added to it since the last install are found.
+      run "claude plugin marketplace update $market" claude plugin marketplace update "$market" || true
     else run "claude plugin marketplace add $source" claude plugin marketplace add "$source" || true; fi
     ADDED+="$market "
 

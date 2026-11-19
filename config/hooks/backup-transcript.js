@@ -15,7 +15,7 @@ const KEEP = Number(process.env.BACKUP_KEEP || 20);
 function markdown(entries, title) {
   const out = [`# ${title}`, ''];
   for (const e of entries) {
-    if (L.isUserPrompt(e)) out.push(`**You:** ${L.textOf(e.message.content).trim()}`, '');
+    if (L.isUserPrompt(e)) out.push(`**You:** ${L.promptText(e)}`, '');
     else {
       const text = L.assistantText(e);
       if (text) out.push(`**Claude:** ${text}`, '');

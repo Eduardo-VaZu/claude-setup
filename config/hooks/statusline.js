@@ -93,7 +93,7 @@ function contextTokens(transcript) {
   return null;
 }
 
-const k = (n) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
+const k = (n) => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
 
 function duration(ms) {
   const mins = Math.floor(ms / 60000);
@@ -129,7 +129,11 @@ const render = {
     const used = contextTokens(input.transcript_path);
     if (used === null) return null;
     const modelId = (input.model && input.model.id) || '';
-    const limit = /\[1m\]/i.test(modelId) ? 1000000 : 200000;
+    // Use the window Claude Code reports when it sends one; else 1M for "[1m]"
+    // models or any session already past 200k, and 200k otherwise.
+    const reported = input.context_window && (input.context_window.context_window_size || input.context_window.size);
+    const limit = Number(reported) > 0 ? Number(reported)
+      : (/\[1m\]/i.test(modelId) || used > 200000) ? 1000000 : 200000;
     const pct = Math.min(100, Math.round((used / limit) * 100));
     const color = pct >= cfg.context.dangerAt ? 'red' : pct >= cfg.context.warnAt ? 'yellow' : 'green';
     const parts = [];

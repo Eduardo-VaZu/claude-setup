@@ -2,7 +2,9 @@
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "claude-setup",
   "description": "claude-setup's own UI mods",
-  "owner": { "name": "claude-setup" },
+  "owner": {
+    "name": "claude-setup"
+  },
   "plugins": [
     {
       "name": "session-files",
@@ -15,6 +17,12 @@
       "description": "Band above the prompt with one-click next steps (tests, diff, commit, error), no model calls",
       "source": "./plugins/next-steps",
       "category": "productivity"
+    },
+    {
+      "name": "catppuccin-desktop",
+      "description": "Catppuccin look for the desktop app: Latte in light mode, Mocha in dark mode",
+      "source": "./plugins/catppuccin-desktop",
+      "category": "themes"
     }
   ]
 }

@@ -6,6 +6,19 @@
 param([switch]$DryRun)
 
 $ErrorActionPreference = 'Stop'
+
+# GNU make for Windows is a 32-bit program, so `make install` starts the 32-bit
+# PowerShell, and installers then believe Windows itself is 32-bit (Claude Code's
+# refuses). On a 64-bit Windows, run this script again in the 64-bit PowerShell.
+if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+    $ps64 = Join-Path $env:SystemRoot 'Sysnative\WindowsPowerShell\v1.0\powershell.exe'
+    if (Test-Path $ps64) {
+        $relaunch = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
+        if ($DryRun) { $relaunch += '-DryRun' }
+        & $ps64 @relaunch
+        exit $LASTEXITCODE
+    }
+}
 $Repo = $PSScriptRoot
 $ClaudeDir = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
 $Summary = New-Object System.Collections.Generic.List[string]
@@ -136,7 +149,10 @@ if (-not (Has 'claude') -and -not $DryRun) {
         $market = $plugin.Split('@')[1]
 
         if ($addedMarkets.ContainsKey($market)) { }
-        elseif ($knownText -match [regex]::Escape("`"$market`"")) { Note "marketplace $market already added" }
+        elseif ($knownText -match [regex]::Escape("`"$market`"")) {
+            # Refresh it so plugins added to it since the last install are found.
+            [void](Invoke-Native "claude plugin marketplace update $market" { claude plugin marketplace update $market })
+        }
         else { [void](Invoke-Native "claude plugin marketplace add $source" { claude plugin marketplace add $source }) }
         $addedMarkets[$market] = $true
 
