@@ -50,6 +50,7 @@ validate:
 	$(CLAUDE) plugin validate .
 
 test:
+	$(NODE) scripts/test-config.js
 	$(CLAUDE) plugin test plugins/session-files
 	$(CLAUDE) plugin test plugins/next-steps
 	$(CLAUDE) plugin test plugins/secret-guard

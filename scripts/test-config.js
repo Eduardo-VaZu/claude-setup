@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+// Self-check for apply-config.js and the session-log hook, on a throwaway config dir.
+// Usage: node scripts/test-config.js   (exits 1 on the first failed assert)
+
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const REPO = path.resolve(__dirname, '..');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-setup-test-'));
+const run = (file, env, input) => execFileSync(process.execPath, [path.join(REPO, file)], {
+  env: { ...process.env, CLAUDE_CONFIG_DIR: dir, ...env }, input: input || '', encoding: 'utf8',
+});
+
+try {
+  // 1. Applying twice with a different Node path keeps one copy of each of our hooks,
+  //    and leaves a hook that isn't ours alone.
+  const other = { matcher: 'Bash', hooks: [{ type: 'command', command: 'rtk hook claude' }] };
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ hooks: { PreToolUse: [other] } }));
+  run('scripts/apply-config.js', { CLAUDE_SETUP_NODE: '/opt/node/bin/node' });
+  run('scripts/apply-config.js', { CLAUDE_SETUP_NODE: '' });
+  const hooks = JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')).hooks;
+  for (const event of ['UserPromptSubmit', 'Stop', 'Notification', 'PreCompact', 'SessionStart', 'SessionEnd']) {
+    assert.strictEqual(hooks[event].length, 1, `${event}: one hook group`);
+    assert.ok(hooks[event][0].hooks[0].command.startsWith('"node"'), `${event}: latest Node path wins`);
+  }
+  assert.deepStrictEqual(hooks.PreToolUse, [other], 'a hook that is not ours survives');
+
+  // 2. The same session ending twice (closed, then resumed and closed) logs one row;
+  //    another session adds its own.
+  const transcript = path.join(dir, 't.jsonl');
+  fs.writeFileSync(transcript, `${JSON.stringify({ type: 'user', timestamp: '2026-01-15T10:00:00Z', message: { content: 'fix the login' } })}\n`);
+  const end = (id) => run('config/hooks/session-log.js', {}, JSON.stringify({ session_id: id, transcript_path: transcript, cwd: '/proj' }));
+  end('aaa'); end('aaa'); end('bbb');
+  const rows = fs.readFileSync(path.join(dir, 'logs', '2026-01.md'), 'utf8').split('\n').filter((l) => l.startsWith('| 2026'));
+  assert.strictEqual(rows.length, 2, 'one row per session');
+  assert.ok(rows[0].endsWith('<!-- aaa -->') && rows[1].endsWith('<!-- bbb -->'), 'rows keep their order');
+  console.log('test-config: all checks passed');
+} finally {
+  fs.rmSync(dir, { recursive: true, force: true });
+}

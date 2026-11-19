@@ -43,8 +43,14 @@ try {
       const dir = path.join(L.claudeDir(), 'logs');
       fs.mkdirSync(dir, { recursive: true });
       const file = path.join(dir, `${L.localDate(start).slice(0, 7)}.md`);
-      if (!fs.existsSync(file)) fs.writeFileSync(file, HEADER, 'utf8');
-      fs.appendFileSync(file, `| ${row.join(' | ')} |\n`, 'utf8');
+      // A resumed session ends again with the whole transcript: replace its row, keyed by session id.
+      const tag = input.session_id ? ` <!-- ${L.safeName(input.session_id)} -->` : '';
+      const line = `| ${row.join(' | ')} |${tag}`;
+      const lines = (fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : HEADER).split('\n');
+      const at = tag ? lines.findIndex((l) => l.endsWith(tag)) : -1;
+      if (at === -1) lines.splice(lines.length - 1, 0, line); // before the trailing empty line
+      else lines[at] = line;
+      fs.writeFileSync(file, lines.join('\n'), 'utf8');
     }
   }
 } catch { /* logging must never get in the way of closing a session */ }

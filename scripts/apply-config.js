@@ -69,9 +69,19 @@ function applySettings() {
       return;
     }
   }
+  const before = JSON.stringify(current, null, 2) + '\n';
+  // Our hooks come back from the repo below: drop their old copies first, so a changed
+  // command (another Node path, a new timeout) replaces them instead of running twice.
+  const ours = (group) => isObj(group) && Array.isArray(group.hooks)
+    && group.hooks.some((h) => String((h && h.command) || '').includes(`${claudeDir}/hooks/`));
+  if (isObj(current.hooks)) {
+    for (const event of Object.keys(current.hooks)) {
+      if (Array.isArray(current.hooks[event])) current.hooks[event] = current.hooks[event].filter((g) => !ours(g));
+    }
+  }
   const merged = merge(current, wanted);
   const next = JSON.stringify(merged, null, 2) + '\n';
-  if (fs.existsSync(dest) && JSON.stringify(current, null, 2) + '\n' === next) {
+  if (fs.existsSync(dest) && before === next) {
     log('settings.json: already up to date');
     return;
   }
