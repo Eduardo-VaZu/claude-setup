@@ -29,6 +29,13 @@ Después de instalar Node y el CLI, abre una terminal nueva para que el `PATH` s
 ./install.sh
 ```
 
+O con `make`, igual en los tres sistemas (en Windows antes: `winget install ezwinports.make`):
+```bash
+make dry-run
+make install
+```
+`make` sin argumentos lista todos los comandos (`config`, `validate`, `test`, `notify-test`, `update`).
+
 ## Versiones de Node con fnm
 
 El instalador deja:

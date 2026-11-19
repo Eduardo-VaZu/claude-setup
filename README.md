@@ -48,6 +48,23 @@ cd claude-setup
 
 Se puede ejecutar varias veces: salta lo que ya está instalado y solo aplica los cambios.
 
+### Con `make` (opcional)
+
+Los mismos comandos en cualquier sistema. El Makefile elige `install.ps1` o `install.sh` solo. `make` viene en macOS y Linux; en Windows se instala con `winget install ezwinports.make`.
+
+| Comando | Qué hace |
+|---|---|
+| `make` | Lista los comandos |
+| `make dry-run` | Muestra qué haría la instalación, sin tocar nada |
+| `make install` | Instala o actualiza todo |
+| `make update` | `git pull` y vuelve a instalar |
+| `make config` / `make config-dry` | Solo aplica `config/` a `~/.claude` (o muestra qué cambiaría) |
+| `make validate` | Valida los mods y el marketplace |
+| `make test` | Corre las pruebas de los mods |
+| `make notify-test` | Envía las dos notificaciones de prueba |
+
+Si `node` o `claude` no están en el PATH, se indica su ruta: `make test CLAUDE=/ruta/a/claude`.
+
 ## Cómo se aplica la config
 
 - **`settings.json`**: se **fusiona** con el que ya tengas. Los valores del repo ganan, las listas se suman y no se borra nada tuyo. Antes de cambiarlo guarda una copia `settings.json.bak-<fecha>`.
