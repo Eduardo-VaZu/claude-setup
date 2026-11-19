@@ -12,7 +12,7 @@ Mi entorno de Claude Code en un solo comando, para **Windows** y **macOS**.
 | Plugins de `plugins.txt` | Por defecto [Ponytail](https://github.com/DietrichGebert/ponytail) (menos código) y [Caveman](https://github.com/JuliusBrussee/caveman) (respuestas más cortas) |
 | `config/` | Se aplica a `~/.claude`: `settings.json`, `CLAUDE.md`, hooks, estilos y skills |
 | Permisos globales | Permite comandos de solo lectura (`git status`, `git diff`, `ls`…) y bloquea leer `.env`, claves y `~/.ssh`, `git push --force` y `git reset --hard` |
-| Statusline | Barra fija con modelo · carpeta (rama) · contexto usado, en verde, amarillo o rojo |
+| Statusline | Barra fija configurable: `🤖 Opus 5.5 │ 📁 carpeta │ ⎇ main* │ 🧠 ▓▓░░░░░░░░ 45k/200k 22% │ ⏱ 12m │ 💲0.42 │ ✏️ +120 -34`. Se ajusta en `config/hooks/statusline.config.json` |
 | Notificación | Aviso del sistema cuando una respuesta tarda 60 s o más (`NOTIFY_MIN_SECONDS`) |
 
 Es un arranque **único por máquina** para la configuración global de Claude Code, no para proyectos concretos.

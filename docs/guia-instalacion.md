@@ -77,10 +77,38 @@ Cierra y vuelve a abrir Claude (la app o el CLI) para que carguen los hooks.
 | Pieza | Archivo | Detalles |
 |---|---|---|
 | Permisos | `config/settings.json` → `permissions` | `allow`: comandos de solo lectura (`git status/diff/log/show/branch`, `ls`, `pwd`, `rtk gain`…). `deny`: leer `.env`, `*.pem`, `*.key`, `~/.ssh`, `~/.aws`, `~/.gnupg`, además de `git push --force`, `git reset --hard` y `rm -rf /` o `~` |
-| Statusline | `config/hooks/statusline.js` | Muestra modelo · carpeta (rama git) · `ctx 45k/200k 22%`. Calcula el contexto con la última respuesta del transcript. Verde por debajo del 50 %, amarillo hasta el 80 %, rojo a partir de ahí |
+| Statusline | `config/hooks/statusline.js` + `statusline.config.json` | Configurable, ver abajo |
 | Notificación | `config/hooks/notify.js` | Hooks `UserPromptSubmit` y `Stop`. Avisa solo si la respuesta tardó `NOTIFY_MIN_SECONDS` (60 por defecto). Usa un toast en Windows, `osascript` en macOS y `notify-send` en Linux |
 
 Los permisos `deny` de lectura solo cubren la herramienta Read. Un comando de shell como `cat .env` no lo bloquean; por eso `cat` no está en `allow` y Claude Code pedirá confirmación.
+
+## Personalizar la statusline
+
+Edita `config/hooks/statusline.config.json` antes de instalar (o `~/.claude/hooks/statusline.config.json` después; los cambios se ven al instante):
+
+```json
+{
+  "style": "icons",
+  "segments": ["model", "folder", "git", "outputStyle", "context", "duration", "cost", "lines"],
+  "context": { "showBar": true, "showTokens": true, "barWidth": 10, "warnAt": 50, "dangerAt": 80 },
+  "git": { "showDirty": true }
+}
+```
+
+| Opción | Valores | Efecto |
+|---|---|---|
+| `style` | `icons`, `minimal` | Con emojis (`🤖 📁 ⎇ 🧠 ⏱ 💲 ✏️`) o solo texto |
+| `segments` | lista, en el orden en que se muestran | Quita un elemento de la lista para ocultarlo |
+| `model` | | Modelo activo |
+| `folder` | | Carpeta actual |
+| `git` | | Rama, con `*` si hay cambios sin commit (`git.showDirty`) |
+| `outputStyle` | | Estilo de salida activo; se oculta si es el normal |
+| `context` | | Contexto usado: barra (`showBar`), tokens (`showTokens`) y %. Amarillo a partir de `warnAt` %, rojo a partir de `dangerAt` % |
+| `duration` | | Duración de la sesión |
+| `cost` | | Costo estimado de la sesión. Con suscripción es solo una referencia, no un cobro |
+| `lines` | | Líneas añadidas y eliminadas en la sesión |
+
+Si reinstalas, el archivo de `~/.claude` se sobrescribe con el del repo: guarda tus cambios en el repo.
 
 ## Revisión de seguridad (2026-11-18)
 

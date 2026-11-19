@@ -1,0 +1,14 @@
+{
+  "style": "icons",
+  "segments": ["model", "folder", "git", "outputStyle", "context", "duration", "cost", "lines"],
+  "context": {
+    "showBar": true,
+    "showTokens": true,
+    "barWidth": 10,
+    "warnAt": 50,
+    "dangerAt": 80
+  },
+  "git": {
+    "showDirty": true
+  }
+}
