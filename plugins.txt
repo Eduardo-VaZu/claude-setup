@@ -14,7 +14,15 @@ matcra587/claude-themes   catppuccin@claude-themes
 # Guard: previews risky Bash commands (rm -r, destructive git, kubectl delete, SQL) and asks Proceed/Cancel
 cskwork/claude-code-mods  blast-radius@claude-code-mods
 
+# Bar above the prompt for background Bash commands (UI text in Chinese)
+PsychQuant/cc-mods        progress-bar@cc-mods
+# To do / Doing / Done side pane fed by Claude's to-do list and plans (/board)
+MarcoCarnevali/claude-code-mods  task-board@marco-mods
+
 # Own mods (this repo); catppuccin-desktop is the same theme for the desktop app
 ./                        catppuccin-desktop@claude-setup
 ./                        session-files@claude-setup
 ./                        next-steps@claude-setup
+# Vendored from hamzafer/claude-code-mods (MIT): its marketplace name clashes with cskwork's
+./                        secret-guard@claude-setup
+./                        replay-theater@claude-setup

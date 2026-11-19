@@ -23,6 +23,18 @@
       "description": "Catppuccin look for the desktop app: Latte in light mode, Mocha in dark mode",
       "source": "./plugins/catppuccin-desktop",
       "category": "themes"
+    },
+    {
+      "name": "secret-guard",
+      "description": "Hides API keys in tool output and asks before a write, commit or push adds one (vendored from hamzafer/claude-code-mods, MIT)",
+      "source": "./plugins/secret-guard",
+      "category": "security"
+    },
+    {
+      "name": "replay-theater",
+      "description": "Step through the last turn's file edits, one diff at a time, with /replay (vendored from hamzafer/claude-code-mods, MIT)",
+      "source": "./plugins/replay-theater",
+      "category": "productivity"
     }
   ]
 }
