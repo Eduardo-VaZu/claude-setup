@@ -1,6 +1,6 @@
 # claude-setup
 
-Mi entorno de Claude Code en un solo comando, para **Windows** y **macOS**.
+Mi entorno de Claude Code en un solo comando, para **Windows**, **macOS** y **Linux**. Toda la configuración es una sola para cualquier sistema; los scripts detectan el sistema operativo por dentro.
 
 ## Qué instala
 
@@ -13,7 +13,7 @@ Mi entorno de Claude Code en un solo comando, para **Windows** y **macOS**.
 | `config/` | Se aplica a `~/.claude`: `settings.json`, `CLAUDE.md`, hooks, estilos y skills |
 | Permisos globales | Permite comandos de solo lectura (`git status`, `git diff`, `ls`…) y bloquea leer `.env`, claves y `~/.ssh`, `git push --force` y `git reset --hard` |
 | Statusline | Barra fija configurable: `🤖 Opus 5.5 │ 📁 carpeta │ ⎇ main* │ 🧠 ▓▓░░░░░░░░ 45k/200k 22% │ ⏱ 12m │ 💲0.42 │ ✏️ +120 -34`. Se ajusta en `config/hooks/statusline.config.json` |
-| Notificación | Aviso del sistema cuando una respuesta tarda 60 s o más (`NOTIFY_MIN_SECONDS`) |
+| Notificaciones con sonido | Avisa cuando una respuesta tarda 60 s o más (`NOTIFY_MIN_SECONDS`) y cuando Claude espera tu permiso. Tiene un sonido distinto para cada caso (`NOTIFY_SOUND=0` lo silencia) |
 
 Es un arranque **único por máquina** para la configuración global de Claude Code, no para proyectos concretos.
 
@@ -21,7 +21,7 @@ Requisitos, instalación manual y detalles de cada pieza: **[docs/guia-instalaci
 
 ## Uso
 
-Requisito previo: **winget** en Windows o **Homebrew** en macOS, y **git**. El resto lo instala el script.
+Requisito previo: **git**, y además **winget** en Windows, **Homebrew** en macOS o **brew, apt, dnf, pacman o zypper** en Linux. El resto lo instala el script.
 
 **Windows (PowerShell):**
 ```powershell
@@ -32,7 +32,7 @@ cd claude-setup
 ```
 Si PowerShell bloquea el script: `powershell -ExecutionPolicy Bypass -File .\install.ps1`
 
-**macOS (requiere [Homebrew](https://brew.sh)):**
+**macOS (requiere [Homebrew](https://brew.sh)) y Linux:**
 ```bash
 git clone <url-del-repo> claude-setup
 cd claude-setup
@@ -78,4 +78,4 @@ rtk init -g --uninstall
 claude plugin uninstall ponytail@ponytail
 claude plugin uninstall caveman@caveman
 ```
-Y el binario de RTK: `winget uninstall rtk-ai.rtk` (Windows) o `brew uninstall rtk` (macOS).
+Y el binario de RTK: `winget uninstall rtk-ai.rtk` (Windows) o `brew uninstall rtk` (macOS y Linux con brew).

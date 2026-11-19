@@ -1,16 +1,17 @@
 # Guía de instalación
 
-Todo lo necesario para levantar el entorno de Claude Code con RTK, Ponytail y Caveman en **Windows** o **macOS**. Los instaladores (`install.ps1` / `install.sh`) hacen estos pasos automáticamente; esta guía explica qué se necesita y cómo hacerlo a mano.
+Todo lo necesario para levantar el entorno de Claude Code con RTK, Ponytail y Caveman en **Windows**, **macOS** o **Linux**. La configuración es una sola para todos los sistemas. Los instaladores (`install.ps1` / `install.sh`) hacen estos pasos automáticamente; esta guía explica qué se necesita y cómo hacerlo a mano.
 
 ## Requisitos
 
-| Requisito | Windows | macOS | Para qué |
-|---|---|---|---|
-| Gestor de paquetes | winget ("App Installer" de Microsoft Store) | [Homebrew](https://brew.sh) | Instalar el resto |
-| git | `winget install Git.Git` | `brew install git` | Clonar este repo |
-| Node.js | `winget install OpenJS.NodeJS.LTS` | `brew install node` | Lo necesitan los hooks de Ponytail y Caveman y `apply-config.js`. Sin Node, Caveman se desactiva sin avisar y Ponytail da error en cada mensaje. |
-| Claude Code CLI | `irm https://claude.ai/install.ps1 \| iex` | `curl -fsSL https://claude.ai/install.sh \| bash` | Instalar plugins de repos de terceros |
-| RTK | `winget install rtk-ai.rtk` | `brew install rtk` | Filtrar lo que devuelven los comandos de shell |
+| Requisito | Windows | macOS | Linux | Para qué |
+|---|---|---|---|---|
+| Gestor de paquetes | winget ("App Installer" de Microsoft Store) | [Homebrew](https://brew.sh) | brew, apt, dnf, pacman o zypper | Instalar el resto |
+| git | `winget install Git.Git` | `brew install git` | `sudo apt install git` (o el equivalente) | Clonar este repo |
+| Node.js | `winget install OpenJS.NodeJS.LTS` | `brew install node` | `sudo apt install nodejs npm` (o el equivalente) | Lo necesitan los hooks y `apply-config.js`. Sin Node, Caveman se desactiva sin avisar y Ponytail da error en cada mensaje |
+| Claude Code CLI | `irm https://claude.ai/install.ps1 \| iex` | `curl -fsSL https://claude.ai/install.sh \| bash` | igual que macOS | Instalar plugins de repos de terceros |
+| RTK | `winget install rtk-ai.rtk` | `brew install rtk` | `brew install rtk` o el [script oficial](https://github.com/rtk-ai/rtk) | Filtrar lo que devuelven los comandos de shell |
+| Notificaciones | incluidas en Windows | incluidas en macOS | `libnotify` (`notify-send`); sonido con `paplay` o `canberra-gtk-play` | Avisos de escritorio |
 
 Después de instalar Node y el CLI, abre una terminal nueva para que el `PATH` se actualice.
 
@@ -22,7 +23,7 @@ Después de instalar Node y el CLI, abre una terminal nueva para que el `PATH` s
 .\install.ps1
 ```
 ```bash
-# macOS
+# macOS y Linux
 ./install.sh --dry-run
 ./install.sh
 ```
@@ -78,7 +79,19 @@ Cierra y vuelve a abrir Claude (la app o el CLI) para que carguen los hooks.
 |---|---|---|
 | Permisos | `config/settings.json` → `permissions` | `allow`: comandos de solo lectura (`git status/diff/log/show/branch`, `ls`, `pwd`, `rtk gain`…). `deny`: leer `.env`, `*.pem`, `*.key`, `~/.ssh`, `~/.aws`, `~/.gnupg`, además de `git push --force`, `git reset --hard` y `rm -rf /` o `~` |
 | Statusline | `config/hooks/statusline.js` + `statusline.config.json` | Configurable, ver abajo |
-| Notificación | `config/hooks/notify.js` | Hooks `UserPromptSubmit` y `Stop`. Avisa solo si la respuesta tardó `NOTIFY_MIN_SECONDS` (60 por defecto). Usa un toast en Windows, `osascript` en macOS y `notify-send` en Linux |
+| Notificaciones | `config/hooks/notify.js` | Dos avisos, cada uno con su sonido (detalle abajo) |
+
+### Notificaciones
+
+| Aviso | Hook | Cuándo salta | Sonido Windows / macOS / Linux |
+|---|---|---|---|
+| **Terminó** | `UserPromptSubmit` + `Stop` | La respuesta tardó `NOTIFY_MIN_SECONDS` o más (60 por defecto) | `Notification.Default` / Glass / `complete` |
+| **Necesita tu permiso** | `Notification` | Claude espera que apruebes una herramienta. Muestra la carpeta y qué quiere usar (`mi-proyecto · Bash`) | `Notification.Reminder` / Sosumi / `dialog-warning` |
+
+El aviso de "esperando tu respuesta" se ignora a propósito, porque ya lo cubre el de "Terminó". `NOTIFY_SOUND=0` en `settings.json` silencia los sonidos y deja los avisos. Para probarlos después de instalar:
+```bash
+node ~/.claude/hooks/notify.js test
+```
 
 Los permisos `deny` de lectura solo cubren la herramienta Read. Un comando de shell como `cat .env` no lo bloquean; por eso `cat` no está en `allow` y Claude Code pedirá confirmación.
 
@@ -136,4 +149,4 @@ rtk init -g --uninstall
 claude plugin uninstall ponytail@ponytail
 claude plugin uninstall caveman@caveman
 ```
-Binario de RTK: `winget uninstall rtk-ai.rtk` (Windows) o `brew uninstall rtk` (macOS).
+Binario de RTK: `winget uninstall rtk-ai.rtk` (Windows) o `brew uninstall rtk` (macOS y Linux con brew).

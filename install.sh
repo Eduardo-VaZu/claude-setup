@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# claude-setup: macOS installer (also works on Linux with Homebrew).
+# claude-setup: macOS and Linux installer (Homebrew, apt, dnf, pacman or zypper).
 # Usage:  ./install.sh            install / update everything
 #         ./install.sh --dry-run  show what would happen, change nothing
 
@@ -33,19 +33,44 @@ ensure_tool() { # ensure_tool "<name>" <cmd> <install-function>
   if has "$cmd"; then SUMMARY+=("$name : installed"); else SUMMARY+=("$name : FAILED (open a new terminal and run again)"); fi
 }
 
-install_node()   { brew install node; }
-install_claude() { curl -fsSL https://claude.ai/install.sh | bash; }
-install_rtk()    { brew install rtk; }
-
-# 1. Tools ------------------------------------------------------------------
-step 'Tools'
-if ! has brew; then
-  echo "Homebrew not found. Install it from https://brew.sh and run again." >&2
+# Package manager: Homebrew on macOS (required) and on Linux if present,
+# otherwise the distro's own (apt, dnf, pacman, zypper).
+OS="${CLAUDE_SETUP_OS:-$(uname -s)}"
+PM=''
+if has brew; then PM=brew
+elif [[ "$OS" == Linux ]]; then
+  for p in apt-get dnf pacman zypper; do has "$p" && { PM="$p"; break; }; done
+fi
+if [[ -z "$PM" ]]; then
+  if [[ "$OS" == Darwin ]]; then echo "Homebrew not found. Install it from https://brew.sh and run again." >&2
+  else echo "No supported package manager found (brew, apt-get, dnf, pacman, zypper)." >&2; fi
   exit 1
 fi
+
+pkg() { # pkg <brew> <apt> <dnf> <pacman> <zypper>  (package names per manager)
+  case "$PM" in
+    brew)    brew install $1 ;;
+    apt-get) sudo apt-get update -qq && sudo apt-get install -y $2 ;;
+    dnf)     sudo dnf install -y $3 ;;
+    pacman)  sudo pacman -S --noconfirm $4 ;;
+    zypper)  sudo zypper install -y $5 ;;
+  esac
+}
+
+install_node()     { pkg node 'nodejs npm' nodejs 'nodejs npm' nodejs; }
+install_claude()   { curl -fsSL https://claude.ai/install.sh | bash; }
+install_rtk() {
+  if [[ "$PM" == brew ]]; then brew install rtk
+  else curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh; fi
+}
+install_notify()   { pkg libnotify libnotify-bin libnotify libnotify libnotify-tools; }
+
+# 1. Tools ------------------------------------------------------------------
+step "Tools ($OS, $PM)"
 ensure_tool 'Node.js' node install_node
 ensure_tool 'Claude Code CLI' claude install_claude
 ensure_tool 'RTK' rtk install_rtk
+[[ "$OS" == Linux ]] && ensure_tool 'notify-send (libnotify)' notify-send install_notify
 
 # 2. RTK hook ---------------------------------------------------------------
 # --auto-patch never prompts, so the API proxy and "delegate reads" on-ramps are
