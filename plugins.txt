@@ -18,6 +18,10 @@ cskwork/claude-code-mods  blast-radius@claude-code-mods
 PsychQuant/cc-mods        progress-bar@cc-mods
 # To do / Doing / Done side pane fed by Claude's to-do list and plans (/board)
 MarcoCarnevali/claude-code-mods  task-board@marco-mods
+# Holds a prompt that starts a new topic and offers /clear (one Haiku call per typed prompt, context >= 20%)
+dougcunha/claude-mods     topic-guard@claude-mods
+# /cleanup: temp files the session created (to the Trash) and leftover git items; pulls in session-info
+dougcunha/claude-mods     session-cleanup@claude-mods
 
 # Own mods (this repo); catppuccin-desktop is the same theme for the desktop app
 ./                        catppuccin-desktop@claude-setup
