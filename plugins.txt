@@ -11,6 +11,9 @@ JuliusBrussee/caveman     caveman@caveman
 # Theme for Claude Code in the terminal (then pick the variant with /theme)
 matcra587/claude-themes   catppuccin@claude-themes
 
+# Guard: previews risky Bash commands (rm -r, destructive git, kubectl delete, SQL) and asks Proceed/Cancel
+cskwork/claude-code-mods  blast-radius@claude-code-mods
+
 # Own mods (this repo); catppuccin-desktop is the same theme for the desktop app
 ./                        catppuccin-desktop@claude-setup
 ./                        session-files@claude-setup
