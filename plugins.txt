@@ -22,6 +22,8 @@ MarcoCarnevali/claude-code-mods  task-board@marco-mods
 dougcunha/claude-mods     topic-guard@claude-mods
 # /cleanup: temp files the session created (to the Trash) and leftover git items; pulls in session-info
 dougcunha/claude-mods     session-cleanup@claude-mods
+# /visual-review: diagram of the branch's design in the browser (local server, one Sonnet subagent per run)
+dougcunha/claude-mods     visual-review@claude-mods
 
 # Own mods (this repo); catppuccin-desktop is the same theme for the desktop app
 ./                        catppuccin-desktop@claude-setup
