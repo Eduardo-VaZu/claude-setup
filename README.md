@@ -1,0 +1,81 @@
+# claude-setup
+
+Mi entorno de Claude Code en un solo comando, para **Windows** y **macOS**.
+
+## Qué instala
+
+| Pieza | Para qué |
+|---|---|
+| Node.js | Lo necesitan los hooks de los plugins y `apply-config.js` |
+| Claude Code CLI | Instalar plugins y usar `claude` en la terminal |
+| [RTK](https://github.com/rtk-ai/rtk) | Filtra lo que devuelven los comandos de shell antes de que entre al contexto (ahorra tokens de entrada) |
+| Plugins de `plugins.txt` | Por defecto [Ponytail](https://github.com/DietrichGebert/ponytail) (menos código) y [Caveman](https://github.com/JuliusBrussee/caveman) (respuestas más cortas) |
+| `config/` | Se aplica a `~/.claude`: `settings.json`, `CLAUDE.md`, hooks, estilos y skills |
+| Permisos globales | Permite comandos de solo lectura (`git status`, `git diff`, `ls`…) y bloquea leer `.env`, claves y `~/.ssh`, `git push --force` y `git reset --hard` |
+| Statusline | Barra fija con modelo · carpeta (rama) · contexto usado, en verde, amarillo o rojo |
+| Notificación | Aviso del sistema cuando una respuesta tarda 60 s o más (`NOTIFY_MIN_SECONDS`) |
+
+Es un arranque **único por máquina** para la configuración global de Claude Code, no para proyectos concretos.
+
+Requisitos, instalación manual y detalles de cada pieza: **[docs/guia-instalacion.md](docs/guia-instalacion.md)**.
+
+## Uso
+
+Requisito previo: **winget** en Windows o **Homebrew** en macOS, y **git**. El resto lo instala el script.
+
+**Windows (PowerShell):**
+```powershell
+git clone <url-del-repo> claude-setup
+cd claude-setup
+.\install.ps1 -DryRun   # ver qué haría
+.\install.ps1
+```
+Si PowerShell bloquea el script: `powershell -ExecutionPolicy Bypass -File .\install.ps1`
+
+**macOS (requiere [Homebrew](https://brew.sh)):**
+```bash
+git clone <url-del-repo> claude-setup
+cd claude-setup
+./install.sh --dry-run
+./install.sh
+```
+
+Se puede ejecutar varias veces: salta lo que ya está instalado y solo aplica los cambios.
+
+## Cómo se aplica la config
+
+- **`settings.json`**: se **fusiona** con el que ya tengas. Los valores del repo ganan, las listas se suman y no se borra nada tuyo. Antes de cambiarlo guarda una copia `settings.json.bak-<fecha>`.
+- **`CLAUDE.md`**: el contenido del repo va dentro de un bloque `<!-- claude-setup:start -->…<!-- claude-setup:end -->`. Lo que esté fuera del bloque (tuyo o de RTK) se respeta.
+- **`hooks/`, `output-styles/`, `skills/`, `agents/`, `commands/`**: se copian archivo por archivo a `~/.claude`.
+- **`{{CLAUDE_DIR}}`** en `settings.json` se sustituye por la ruta absoluta de `~/.claude` de cada máquina, así los comandos de la statusline y los hooks funcionan igual en Windows y macOS.
+- Para cambiar permisos o la espera de la notificación, edita `config/settings.json` antes de ejecutar.
+
+Solo la config, sin instalar nada:
+```bash
+node scripts/apply-config.js --dry-run
+```
+
+## Decisiones de seguridad
+
+- RTK se configura con `--auto-patch`, que **nunca** activa su proxy de API ni el "delegate reads". La telemetría queda apagada (`RTK_TELEMETRY_DISABLED=1`).
+- Ponytail: deja su `webhookUrl` vacío, así no sale nada de tu máquina.
+- **No pongas secretos** (API keys, tokens) en este repo, y mantenlo **privado**.
+
+## Versiones revisadas (2026-11-18)
+
+| Repo | Versión | Commit |
+|---|---|---|
+| rtk-ai/rtk | 0.49.0 | `3ab08be` |
+| DietrichGebert/ponytail | 5.3.3 | `96608e0` |
+| JuliusBrussee/caveman | 4.1.0 | `a192894` |
+
+Los plugins se actualizan solos desde su repo. Revisa los cambios antes de actualizar a versiones mayores.
+
+## Desinstalar
+
+```bash
+rtk init -g --uninstall
+claude plugin uninstall ponytail@ponytail
+claude plugin uninstall caveman@caveman
+```
+Y el binario de RTK: `winget uninstall rtk-ai.rtk` (Windows) o `brew uninstall rtk` (macOS).

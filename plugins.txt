@@ -1,0 +1,6 @@
+# Plugins de Claude Code a instalar.
+# Formato: <repo-del-marketplace> <plugin@marketplace>
+# Comenta una línea con # para no instalar ese plugin.
+
+DietrichGebert/ponytail   ponytail@ponytail
+JuliusBrussee/caveman     caveman@caveman

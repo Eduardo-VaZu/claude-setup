@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+// Applies the repo's config/ to ~/.claude, on Windows and macOS alike.
+//   - settings.json: deep-merged into the existing file (repo values win, arrays are unioned)
+//   - CLAUDE.md:     kept inside a managed block, so lines added by you or by RTK survive
+//   - hooks/, output-styles/, skills/, agents/, commands/: copied file by file
+// Usage: node scripts/apply-config.js [--dry-run]
+
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const DRY = process.argv.includes('--dry-run');
+const REPO = path.resolve(__dirname, '..');
+const SRC = path.join(REPO, 'config');
+const DEST = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+const BLOCK_START = '<!-- claude-setup:start -->';
+const BLOCK_END = '<!-- claude-setup:end -->';
+
+const log = (msg) => console.log((DRY ? '[dry-run] ' : '') + msg);
+const read = (p) => fs.readFileSync(p, 'utf8').replace(/^﻿/, '');
+
+function write(p, content) {
+  if (DRY) return;
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, content, 'utf8');
+}
+
+function backup(p) {
+  if (DRY || !fs.existsSync(p)) return;
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  fs.copyFileSync(p, `${p}.bak-${stamp}`);
+}
+
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+
+function merge(base, extra) {
+  if (Array.isArray(base) && Array.isArray(extra)) {
+    const seen = new Set(base.map((v) => JSON.stringify(v)));
+    return base.concat(extra.filter((v) => !seen.has(JSON.stringify(v))));
+  }
+  if (isObj(base) && isObj(extra)) {
+    const out = { ...base };
+    for (const k of Object.keys(extra)) out[k] = k in base ? merge(base[k], extra[k]) : extra[k];
+    return out;
+  }
+  return extra;
+}
+
+function applySettings() {
+  const src = path.join(SRC, 'settings.json');
+  if (!fs.existsSync(src)) return;
+  const dest = path.join(DEST, 'settings.json');
+  // {{CLAUDE_DIR}} in hook / statusline commands becomes this machine's absolute
+  // config dir, with forward slashes so the same command works in every shell.
+  const claudeDir = DEST.split(path.sep).join('/');
+  const wanted = JSON.parse(read(src).split('{{CLAUDE_DIR}}').join(claudeDir));
+  let current = {};
+  if (fs.existsSync(dest)) {
+    const text = read(dest);
+    try {
+      current = text.trim() ? JSON.parse(text) : {};
+    } catch (e) {
+      console.error(`settings.json: ${dest} is not plain JSON (${e.message}). Left untouched; merge it by hand.`);
+      process.exitCode = 1;
+      return;
+    }
+  }
+  const merged = merge(current, wanted);
+  const next = JSON.stringify(merged, null, 2) + '\n';
+  if (fs.existsSync(dest) && JSON.stringify(current, null, 2) + '\n' === next) {
+    log('settings.json: already up to date');
+    return;
+  }
+  backup(dest);
+  write(dest, next);
+  log(`settings.json: merged into ${dest}`);
+}
+
+function applyClaudeMd() {
+  const src = path.join(SRC, 'CLAUDE.md');
+  if (!fs.existsSync(src)) return;
+  const dest = path.join(DEST, 'CLAUDE.md');
+  const block = `${BLOCK_START}\n${read(src).trim()}\n${BLOCK_END}`;
+  const current = fs.existsSync(dest) ? read(dest) : '';
+  const start = current.indexOf(BLOCK_START);
+  const end = current.indexOf(BLOCK_END);
+  let next;
+  if (start !== -1 && end > start) {
+    next = current.slice(0, start) + block + current.slice(end + BLOCK_END.length);
+  } else {
+    next = current.trim() ? `${block}\n\n${current.trimStart()}` : `${block}\n`;
+  }
+  if (next === current) {
+    log('CLAUDE.md: already up to date');
+    return;
+  }
+  backup(dest);
+  write(dest, next);
+  log(`CLAUDE.md: managed block written to ${dest}`);
+}
+
+function copyTree(name) {
+  const from = path.join(SRC, name);
+  if (!fs.existsSync(from)) return;
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, entry.name);
+      if (entry.isDirectory()) { walk(abs); continue; }
+      if (entry.name === '.gitkeep') continue;
+      const rel = path.relative(SRC, abs);
+      const to = path.join(DEST, rel);
+      const content = fs.readFileSync(abs);
+      if (fs.existsSync(to) && fs.readFileSync(to).equals(content)) continue;
+      if (!DRY) {
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        fs.writeFileSync(to, content);
+      }
+      log(`${rel.split(path.sep).join('/')}: copied`);
+    }
+  };
+  walk(from);
+}
+
+log(`Claude config dir: ${DEST}`);
+applySettings();
+applyClaudeMd();
+for (const dir of ['hooks', 'output-styles', 'skills', 'agents', 'commands']) copyTree(dir);
