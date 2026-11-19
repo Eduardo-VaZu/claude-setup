@@ -57,8 +57,30 @@ pkg() { # pkg <brew> <apt> <dnf> <pacman> <zypper>  (package names per manager)
   esac
 }
 
-install_node()     { pkg node 'nodejs npm' nodejs 'nodejs npm' nodejs; }
+install_fnm() {
+  if [[ "$PM" == brew ]]; then brew install fnm
+  else curl -fsSL https://fnm.vercel.app/install | bash -s -- --skip-shell; fi
+}
 install_claude()   { curl -fsSL https://claude.ai/install.sh | bash; }
+
+# fnm keeps each Node version in its own folder; aliases/default always points
+# at the default one, a fixed path that apps started outside a shell can use.
+export PATH="${XDG_DATA_HOME:-$HOME/.local/share}/fnm:$PATH"
+fnm_dir() {
+  local d
+  d="$(fnm env --json 2>/dev/null | sed -n 's/.*"FNM_DIR"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
+  if [[ -n "$d" ]]; then echo "$d"
+  elif [[ "$OS" == Darwin ]]; then echo "$HOME/Library/Application Support/fnm"
+  else echo "${XDG_DATA_HOME:-$HOME/.local/share}/fnm"; fi
+}
+
+add_line() { # add_line <file> <marker> <line>: append once, keyed by marker
+  local file="$1" marker="$2" line="$3"
+  if [[ -f "$file" ]] && grep -qF "$marker" "$file"; then note "$file already has $marker"; return; fi
+  if [[ $DRY == 1 ]]; then note "would add to $file: $line"; return; fi
+  printf '\n# %s (claude-setup)\n%s\n' "$marker" "$line" >> "$file"
+  note "added to $file: $marker"
+}
 install_rtk() {
   if [[ "$PM" == brew ]]; then brew install rtk
   else curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh; fi
@@ -67,7 +89,37 @@ install_notify()   { pkg libnotify libnotify-bin libnotify libnotify libnotify-t
 
 # 1. Tools ------------------------------------------------------------------
 step "Tools ($OS, $PM)"
-ensure_tool 'Node.js' node install_node
+install_unzip() { pkg unzip unzip unzip unzip unzip; }
+# fnm's own install script (used without brew) needs unzip.
+[[ "$PM" != brew ]] && ensure_tool 'unzip' unzip install_unzip
+ensure_tool 'fnm (Node version manager)' fnm install_fnm
+
+# Node LTS through fnm, set as the default version.
+NODE_ALIAS=''
+if has fnm; then
+  NODE_ALIAS="$(fnm_dir)/aliases/default/bin"
+  if [[ -x "$NODE_ALIAS/node" ]]; then
+    note 'fnm default Node already set'; SUMMARY+=('Node (fnm default) : already set')
+  else
+    lts="$(fnm ls-remote --lts --latest | awk '{print $1; exit}')"
+    if [[ $DRY == 1 ]]; then note "would run: fnm install $lts; fnm default $lts"; SUMMARY+=("Node $lts : would install")
+    else fnm install "$lts" && fnm default "$lts" && SUMMARY+=("Node $lts (fnm default) : installed"); fi
+  fi
+  export PATH="$NODE_ALIAS:$PATH"
+  # Interactive shells switch versions per project (.nvmrc / .node-version);
+  # login shells (and apps that read them) get the default version on PATH.
+  case "$(basename "${SHELL:-bash}")" in
+    zsh)  add_line "$HOME/.zshrc" 'fnm env' 'eval "$(fnm env --use-on-cd --shell zsh)"'
+          add_line "$HOME/.zprofile" 'fnm default' "export PATH=\"$NODE_ALIAS:\$PATH\"" ;;
+    bash) add_line "$HOME/.bashrc" 'fnm env' 'eval "$(fnm env --use-on-cd --shell bash)"'
+          add_line "$HOME/$([[ "$OS" == Darwin ]] && echo .bash_profile || echo .profile)" 'fnm default' "export PATH=\"$NODE_ALIAS:\$PATH\"" ;;
+    *)    note "shell ${SHELL:-?} not configured automatically: see https://github.com/Schniz/fnm#shell-setup" ;;
+  esac
+elif [[ $DRY == 1 ]]; then
+  note 'would run: fnm install <latest LTS>; fnm default <it>; add aliases/default to PATH'
+  SUMMARY+=('Node LTS (fnm) : would install')
+fi
+
 ensure_tool 'Claude Code CLI' claude install_claude
 ensure_tool 'RTK' rtk install_rtk
 [[ "$OS" == Linux ]] && ensure_tool 'notify-send (libnotify)' notify-send install_notify
@@ -118,6 +170,8 @@ fi
 step 'Config (settings.json, CLAUDE.md, styles, skills)'
 if has node; then
   args=("$REPO/scripts/apply-config.js"); [[ $DRY == 1 ]] && args+=(--dry-run)
+  # Our hooks call this Node by absolute path, so they work even where PATH lacks it.
+  [[ -n "$NODE_ALIAS" ]] && export CLAUDE_SETUP_NODE="$NODE_ALIAS/node"
   if node "${args[@]}"; then SUMMARY+=("Config : applied$([[ $DRY == 1 ]] && echo ' (dry-run)')")
   else SUMMARY+=('Config : check the messages above'); fi
 else

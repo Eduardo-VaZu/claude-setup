@@ -19,6 +19,32 @@ function Refresh-Path {
     $user = [Environment]::GetEnvironmentVariable('Path', 'User')
     $local = Join-Path $HOME '.local\bin'
     $env:Path = "$machine;$user;$local"
+    if ($script:NodeAlias) { $env:Path = "$script:NodeAlias;$env:Path" }
+}
+
+# fnm keeps each Node version in its own folder; aliases\default always points
+# at the default one, a fixed path that apps started outside a shell can use.
+function Get-FnmDir {
+    try { $d = (fnm env --json | ConvertFrom-Json).FNM_DIR; if ($d) { return $d } } catch { }
+    return Join-Path $env:APPDATA 'fnm'
+}
+
+function Add-UserPath($dir) {
+    $user = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $parts = @($user -split ';' | Where-Object { $_ })
+    if ($parts -contains $dir) { Note "PATH already has $dir"; return }
+    if ($DryRun) { Note "would add to user PATH: $dir"; return }
+    [Environment]::SetEnvironmentVariable('Path', (@($dir) + $parts) -join ';', 'User')
+    Note "added to user PATH: $dir"
+}
+
+function Add-ProfileLine($line) {
+    $profilePath = $PROFILE.CurrentUserAllHosts
+    if ((Test-Path $profilePath) -and (Select-String -Path $profilePath -SimpleMatch 'fnm env' -Quiet)) { Note 'PowerShell profile already loads fnm'; return }
+    if ($DryRun) { Note "would add fnm to $profilePath"; return }
+    New-Item -ItemType Directory -Force (Split-Path $profilePath) | Out-Null
+    Add-Content -Path $profilePath -Value "`n# fnm (claude-setup)`n$line" -Encoding UTF8
+    Note "fnm added to $profilePath"
 }
 
 function Invoke-Native($desc, [scriptblock]$block) {
@@ -53,7 +79,29 @@ Refresh-Path
 Step 'Tools'
 if (-not (Has 'winget')) { throw 'winget not found. Install "App Installer" from the Microsoft Store and run again.' }
 
-Ensure-Tool 'Node.js LTS' 'node' { winget install --id OpenJS.NodeJS.LTS -e }
+Ensure-Tool 'fnm (Node version manager)' 'fnm' { winget install --id Schniz.fnm -e }
+
+# Node LTS through fnm, set as the default version.
+if (Has 'fnm') {
+    $script:NodeAlias = Join-Path (Get-FnmDir) 'aliases\default'
+    if (Test-Path (Join-Path $script:NodeAlias 'node.exe')) {
+        Note 'fnm default Node already set'; $Summary.Add('Node (fnm default) : already set')
+    } else {
+        $lts = ((fnm ls-remote --lts --latest) -split '\s+')[0]
+        if ($DryRun) { Note "would run: fnm install $lts; fnm default $lts"; $Summary.Add("Node $lts : would install") }
+        else {
+            fnm install $lts | Out-Host
+            fnm default $lts | Out-Host
+            $Summary.Add("Node $lts (fnm default) : installed")
+        }
+    }
+    Add-UserPath $script:NodeAlias
+    Add-ProfileLine 'fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression'
+    Refresh-Path
+} elseif ($DryRun) {
+    Note 'would run: fnm install <latest LTS>; fnm default <it>; add aliases\default to PATH'
+    $Summary.Add('Node LTS (fnm) : would install')
+}
 Ensure-Tool 'Claude Code CLI' 'claude' { Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression }
 Ensure-Tool 'RTK' 'rtk' { winget install --id rtk-ai.rtk -e }
 
@@ -105,6 +153,8 @@ Step 'Config (settings.json, CLAUDE.md, styles, skills)'
 if (Has 'node') {
     $nodeArgs = @((Join-Path $Repo 'scripts\apply-config.js'))
     if ($DryRun) { $nodeArgs += '--dry-run' }
+    # Our hooks call this Node by absolute path, so they work even where PATH lacks it.
+    if ($script:NodeAlias) { $env:CLAUDE_SETUP_NODE = Join-Path $script:NodeAlias 'node.exe' }
     & node @nodeArgs
     if ($LASTEXITCODE -eq 0) { $Summary.Add('Config : applied' + $(if ($DryRun) { ' (dry-run)' } else { '' })) }
     else { $Summary.Add('Config : check the messages above') }

@@ -54,7 +54,10 @@ function applySettings() {
   // {{CLAUDE_DIR}} in hook / statusline commands becomes this machine's absolute
   // config dir, with forward slashes so the same command works in every shell.
   const claudeDir = DEST.split(path.sep).join('/');
-  const wanted = JSON.parse(read(src).split('{{CLAUDE_DIR}}').join(claudeDir));
+  // {{NODE}}: the Node our hooks run on. The installer passes fnm's default
+  // version by its fixed alias path; without it, whatever `node` PATH finds.
+  const node = (process.env.CLAUDE_SETUP_NODE || 'node').split('\\').join('/');
+  const wanted = JSON.parse(read(src).split('{{CLAUDE_DIR}}').join(claudeDir).split('{{NODE}}').join(node));
   let current = {};
   if (fs.existsSync(dest)) {
     const text = read(dest);

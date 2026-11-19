@@ -42,48 +42,48 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "node \"{{CLAUDE_DIR}}/hooks/statusline.js\""
+    "command": "\"{{NODE}}\" \"{{CLAUDE_DIR}}/hooks/statusline.js\""
   },
   "hooks": {
     "UserPromptSubmit": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"{{CLAUDE_DIR}}/hooks/notify.js\" start", "timeout": 10 }
+          { "type": "command", "command": "\"{{NODE}}\" \"{{CLAUDE_DIR}}/hooks/notify.js\" start", "timeout": 10 }
         ]
       }
     ],
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"{{CLAUDE_DIR}}/hooks/notify.js\" stop", "timeout": 10 }
+          { "type": "command", "command": "\"{{NODE}}\" \"{{CLAUDE_DIR}}/hooks/notify.js\" stop", "timeout": 10 }
         ]
       }
     ],
     "Notification": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"{{CLAUDE_DIR}}/hooks/notify.js\" permission", "timeout": 10 }
+          { "type": "command", "command": "\"{{NODE}}\" \"{{CLAUDE_DIR}}/hooks/notify.js\" permission", "timeout": 10 }
         ]
       }
     ],
     "PreCompact": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"{{CLAUDE_DIR}}/hooks/backup-transcript.js\"", "timeout": 30 }
+          { "type": "command", "command": "\"{{NODE}}\" \"{{CLAUDE_DIR}}/hooks/backup-transcript.js\"", "timeout": 30 }
         ]
       }
     ],
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"{{CLAUDE_DIR}}/hooks/session-context.js\"", "timeout": 10 }
+          { "type": "command", "command": "\"{{NODE}}\" \"{{CLAUDE_DIR}}/hooks/session-context.js\"", "timeout": 10 }
         ]
       }
     ],
     "SessionEnd": [
       {
         "hooks": [
-          { "type": "command", "command": "node \"{{CLAUDE_DIR}}/hooks/session-log.js\"", "timeout": 15 }
+          { "type": "command", "command": "\"{{NODE}}\" \"{{CLAUDE_DIR}}/hooks/session-log.js\"", "timeout": 15 }
         ]
       }
     ]

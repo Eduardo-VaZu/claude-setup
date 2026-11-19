@@ -6,7 +6,7 @@ Mi entorno de Claude Code en un solo comando, para **Windows**, **macOS** y **Li
 
 | Pieza | Para qué |
 |---|---|
-| Node.js | Lo necesitan los hooks de los plugins y `apply-config.js` |
+| [fnm](https://github.com/Schniz/fnm) + Node.js LTS | Gestor de versiones de Node para los tres sistemas. Instala la última LTS como versión por defecto, que es la que usan los hooks. En cada proyecto cambia de versión sola según `.nvmrc` o `.node-version` |
 | Claude Code CLI | Instalar plugins y usar `claude` en la terminal |
 | [RTK](https://github.com/rtk-ai/rtk) | Filtra lo que devuelven los comandos de shell antes de que entre al contexto (ahorra tokens de entrada) |
 | Plugins de `plugins.txt` | Por defecto [Ponytail](https://github.com/DietrichGebert/ponytail) (menos código) y [Caveman](https://github.com/JuliusBrussee/caveman) (respuestas más cortas) |
@@ -53,6 +53,7 @@ Se puede ejecutar varias veces: salta lo que ya está instalado y solo aplica lo
 - **`settings.json`**: se **fusiona** con el que ya tengas. Los valores del repo ganan, las listas se suman y no se borra nada tuyo. Antes de cambiarlo guarda una copia `settings.json.bak-<fecha>`.
 - **`CLAUDE.md`**: el contenido del repo va dentro de un bloque `<!-- claude-setup:start -->…<!-- claude-setup:end -->`. Lo que esté fuera del bloque (tuyo o de RTK) se respeta.
 - **`hooks/`, `output-styles/`, `skills/`, `agents/`, `commands/`**: se copian archivo por archivo a `~/.claude`.
+- **`{{NODE}}`** en `settings.json` se sustituye por la ruta absoluta del Node por defecto de fnm, para que los hooks no dependan del PATH.
 - **`{{CLAUDE_DIR}}`** en `settings.json` se sustituye por la ruta absoluta de `~/.claude` de cada máquina, así los comandos de la statusline y los hooks funcionan igual en Windows y macOS.
 - Para cambiar permisos o la espera de la notificación, edita `config/settings.json` antes de ejecutar.
 

@@ -8,7 +8,8 @@ Todo lo necesario para levantar el entorno de Claude Code con RTK, Ponytail y Ca
 |---|---|---|---|---|
 | Gestor de paquetes | winget ("App Installer" de Microsoft Store) | [Homebrew](https://brew.sh) | brew, apt, dnf, pacman o zypper | Instalar el resto |
 | git | `winget install Git.Git` | `brew install git` | `sudo apt install git` (o el equivalente) | Clonar este repo |
-| Node.js | `winget install OpenJS.NodeJS.LTS` | `brew install node` | `sudo apt install nodejs npm` (o el equivalente) | Lo necesitan los hooks y `apply-config.js`. Sin Node, Caveman se desactiva sin avisar y Ponytail da error en cada mensaje |
+| fnm (gestor de Node) | `winget install Schniz.fnm` | `brew install fnm` | `brew install fnm` o `curl -fsSL https://fnm.vercel.app/install \| bash` (necesita `unzip`) | Instalar y cambiar versiones de Node |
+| Node.js LTS | `fnm install --lts` + `fnm default <versión>` | igual | igual | Lo necesitan los hooks y `apply-config.js`. Sin Node, Caveman se desactiva sin avisar y Ponytail da error en cada mensaje |
 | Claude Code CLI | `irm https://claude.ai/install.ps1 \| iex` | `curl -fsSL https://claude.ai/install.sh \| bash` | igual que macOS | Instalar plugins de repos de terceros |
 | RTK | `winget install rtk-ai.rtk` | `brew install rtk` | `brew install rtk` o el [script oficial](https://github.com/rtk-ai/rtk) | Filtrar lo que devuelven los comandos de shell |
 | Notificaciones | incluidas en Windows | incluidas en macOS | `libnotify` (`notify-send`); sonido con `paplay` o `canberra-gtk-play` | Avisos de escritorio |
@@ -26,6 +27,32 @@ Después de instalar Node y el CLI, abre una terminal nueva para que el `PATH` s
 # macOS y Linux
 ./install.sh --dry-run
 ./install.sh
+```
+
+## Versiones de Node con fnm
+
+El instalador deja:
+- **fnm** instalado, con la **última LTS** de Node como versión por defecto (`fnm default`).
+- La carpeta fija de la versión por defecto en el PATH: `%APPDATA%\fnm\aliases\default` en Windows, `<FNM_DIR>/aliases/default/bin` en macOS y Linux. Así la encuentran también los programas que no se abren desde una terminal, como la app de Claude.
+- La línea de fnm en tu shell, para que al entrar en un proyecto cambie de versión sola según `.nvmrc` o `.node-version`:
+
+| Sistema | Archivo | Línea |
+|---|---|---|
+| Windows | perfil de PowerShell (`$PROFILE.CurrentUserAllHosts`) | `fnm env --use-on-cd --shell powershell \| Out-String \| Invoke-Expression` |
+| macOS / Linux (zsh) | `~/.zshrc` y `~/.zprofile` | `eval "$(fnm env --use-on-cd --shell zsh)"` y el PATH de la versión por defecto |
+| macOS / Linux (bash) | `~/.bashrc` y `~/.bash_profile` (macOS) o `~/.profile` (Linux) | igual, con `--shell bash` |
+
+Otros shells (fish, nushell): configúralos a mano según la [guía de fnm](https://github.com/Schniz/fnm#shell-setup).
+
+Los hooks de `config/hooks/` usan la **ruta absoluta** del Node por defecto (`{{NODE}}` en `settings.json`), así que funcionan aunque cambies de versión en un proyecto.
+
+Uso diario:
+```bash
+fnm list                 # versiones instaladas
+fnm install 20           # instalar Node 20
+fnm use 20               # usarlo en esta terminal
+echo "20" > .nvmrc       # fijarlo en un proyecto
+fnm default 22           # cambiar la versión por defecto (también la de los hooks)
 ```
 
 ## Instalación manual
