@@ -1,105 +1,109 @@
 # claude-setup
 
-Mi entorno de Claude Code en un solo comando, para **Windows**, **macOS** y **Linux**. Toda la configuración es una sola para cualquier sistema; los scripts detectan el sistema operativo por dentro.
+My Claude Code environment in a single command, for **Windows**, **macOS** and **Linux**. There is one configuration for every system; the scripts detect the operating system internally.
 
-## Qué instala
+## What it installs
 
-| Pieza | Para qué |
+| Piece | Purpose |
 |---|---|
-| [fnm](https://github.com/Schniz/fnm) + Node.js LTS | Gestor de versiones de Node para los tres sistemas. Instala la última LTS como versión por defecto, que es la que usan los hooks. En cada proyecto cambia de versión sola según `.nvmrc` o `.node-version` |
-| Claude Code CLI | Instalar plugins y usar `claude` en la terminal |
-| [RTK](https://github.com/rtk-ai/rtk) | Filtra lo que devuelven los comandos de shell antes de que entre al contexto (ahorra tokens de entrada) |
-| Plugins de `plugins.txt` | Por defecto [Ponytail](https://github.com/DietrichGebert/ponytail) (menos código) y [Caveman](https://github.com/JuliusBrussee/caveman) (respuestas más cortas) |
-| `config/` | Se aplica a `~/.claude`: `settings.json`, `CLAUDE.md`, hooks, estilos y skills |
-| Permisos globales | Permite comandos de solo lectura (`git status`, `git diff`, `ls`…) y bloquea leer `.env`, claves y `~/.ssh`, `git push --force` y `git reset --hard` |
-| Statusline | Barra fija configurable: `🤖 Opus 5.5 │ 📁 carpeta │ ⎇ main* │ 🧠 ▓▓░░░░░░░░ 45k/200k 22% │ ⏱ 12m │ 💲0.42 │ ✏️ +120 -34`. Se ajusta en `config/hooks/statusline.config.json` |
-| Notificaciones con sonido | Avisa cuando una respuesta tarda 60 s o más (`NOTIFY_MIN_SECONDS`) y cuando Claude espera tu permiso. Tiene un sonido distinto para cada caso (`NOTIFY_SOUND=0` lo silencia) |
-| Copia antes de compactar | Guarda la conversación completa (`.jsonl` y `.md` legible) en `~/.claude/backups/`, últimas 20 |
-| Contexto al iniciar | Claude recibe la fecha, el sistema y el estado de git (~40–80 tokens) |
-| Registro de sesiones | Una fila por sesión en `~/.claude/logs/AAAA-MM.md`: fecha, carpeta, duración, turnos, ediciones y tema |
-| Tema Catppuccin | Familia de temas de [matcra587/claude-themes](https://github.com/matcra587/claude-themes) (solo colores, sin código). Elige la variante con `/theme` |
-| Mod `session-files` | Panel lateral **Archivos** con lo que Claude leyó (👁), editó (✏️) o creó (✨) en la sesión, agrupado por carpeta. Se abre solo o con `/archivos` |
-| Mod `next-steps` | Banda sobre el cuadro de texto, después de cada turno, con botones de un clic: **Explica el error**, **Correr los tests**, **Ver el diff**, **Hacer commit** (teclas 1–3). Usa reglas fijas, sin llamadas al modelo |
+| [fnm](https://github.com/Schniz/fnm) + Node.js LTS | Node version manager for all three systems. Installs the latest LTS as the default version, which is the one the hooks use. In each project it switches version automatically from `.nvmrc` or `.node-version` |
+| Claude Code CLI | Install plugins and use `claude` in the terminal |
+| [RTK](https://github.com/rtk-ai/rtk) | Filters shell command output before it enters the context (saves input tokens) |
+| Plugins from `plugins.txt` | By default [Ponytail](https://github.com/DietrichGebert/ponytail) (less code) and [Caveman](https://github.com/JuliusBrussee/caveman) (shorter answers) |
+| `config/` | Applied to `~/.claude`: `settings.json`, `CLAUDE.md`, hooks, styles and skills |
+| Global permissions | Allows read-only commands (`git status`, `git diff`, `ls`…) and blocks reading `.env`, keys and `~/.ssh`, plus `git push --force` and `git reset --hard` |
+| Status line | Configurable fixed bar: `🤖 Opus 5.5 │ 📁 folder │ ⎇ main* │ 🧠 ▓▓░░░░░░░░ 45k/200k 22% │ ⏱ 12m │ 💲0.42 │ ✏️ +120 -34`. Set in `config/hooks/statusline.config.json` |
+| Notifications with sound | Alerts when an answer takes 60 s or more (`NOTIFY_MIN_SECONDS`) and when Claude waits for your permission, with a different sound for each (`NOTIFY_SOUND=0` mutes them) |
+| Backup before compacting | Saves the full conversation (`.jsonl` and a readable `.md`) to `~/.claude/backups/`, last 20 |
+| Context at start | Claude receives the date, OS and git state (~40–80 tokens) |
+| Session log | One row per session in `~/.claude/logs/YYYY-MM.md`: date, folder, duration, turns, edits and topic |
+| Catppuccin theme | Theme family from [matcra587/claude-themes](https://github.com/matcra587/claude-themes) (colors only, no code). Pick the variant with `/theme` |
+| `session-files` mod | **Files** side pane with what Claude read (👁), edited (✏️) or created (✨) in the session, grouped by folder. Opens by itself or with `/files` |
+| `next-steps` mod | Band above the prompt after each turn, with one-click buttons: **Explain the error**, **Run the tests**, **View the diff**, **Commit** (keys 1–3). Fixed rules, no model calls |
 
-Es un arranque **único por máquina** para la configuración global de Claude Code, no para proyectos concretos.
+It is a **one-time bootstrap per machine** for Claude Code's global configuration, not for specific projects.
 
-Requisitos, instalación manual y detalles de cada pieza: **[docs/guia-instalacion.md](docs/guia-instalacion.md)**.
+Requirements, manual installation and details of each piece: **[docs/install-guide.md](docs/install-guide.md)**.
 
-## Uso
+## Usage
 
-Requisito previo: **git**, y además **winget** en Windows, **Homebrew** en macOS o **brew, apt, dnf, pacman o zypper** en Linux. El resto lo instala el script.
+Prerequisite: **git**, plus **winget** on Windows, **Homebrew** on macOS, or **brew, apt, dnf, pacman or zypper** on Linux. The script installs the rest.
 
 **Windows (PowerShell):**
 ```powershell
-git clone <url-del-repo> claude-setup
+git clone <repo-url> claude-setup
 cd claude-setup
-.\install.ps1 -DryRun   # ver qué haría
+.\install.ps1 -DryRun   # see what it would do
 .\install.ps1
 ```
-Si PowerShell bloquea el script: `powershell -ExecutionPolicy Bypass -File .\install.ps1`
+If PowerShell blocks the script: `powershell -ExecutionPolicy Bypass -File .\install.ps1`
 
-**macOS (requiere [Homebrew](https://brew.sh)) y Linux:**
+**macOS (requires [Homebrew](https://brew.sh)) and Linux:**
 ```bash
-git clone <url-del-repo> claude-setup
+git clone <repo-url> claude-setup
 cd claude-setup
 ./install.sh --dry-run
 ./install.sh
 ```
 
-Se puede ejecutar varias veces: salta lo que ya está instalado y solo aplica los cambios.
+It can be run repeatedly: it skips what is already installed and only applies changes.
 
-### Con `make` (opcional)
+### With `make` (optional)
 
-Los mismos comandos en cualquier sistema. El Makefile elige `install.ps1` o `install.sh` solo. `make` viene en macOS y Linux; en Windows se instala con `winget install ezwinports.make`.
+The same commands on any system; the Makefile picks `install.ps1` or `install.sh` by itself. `make` ships with macOS and Linux; on Windows install it with `winget install ezwinports.make`.
 
-| Comando | Qué hace |
+| Command | What it does |
 |---|---|
-| `make` | Lista los comandos |
-| `make dry-run` | Muestra qué haría la instalación, sin tocar nada |
-| `make install` | Instala o actualiza todo |
-| `make update` | `git pull` y vuelve a instalar |
-| `make config` / `make config-dry` | Solo aplica `config/` a `~/.claude` (o muestra qué cambiaría) |
-| `make validate` | Valida los mods y el marketplace |
-| `make test` | Corre las pruebas de los mods |
-| `make notify-test` | Envía las dos notificaciones de prueba |
+| `make` | Lists the commands |
+| `make dry-run` | Shows what the install would do, changes nothing |
+| `make install` | Installs or updates everything |
+| `make update` | `git pull`, then installs again |
+| `make config` / `make config-dry` | Only applies `config/` to `~/.claude` (or shows what would change) |
+| `make validate` | Validates the mods and the marketplace |
+| `make test` | Runs the mods' tests |
+| `make notify-test` | Sends the two test notifications |
 
-Si `node` o `claude` no están en el PATH, se indica su ruta: `make test CLAUDE=/ruta/a/claude`.
+If `node` or `claude` is not on PATH, pass its path: `make test CLAUDE=/path/to/claude`.
 
-## Cómo se aplica la config
+## How the config is applied
 
-- **`settings.json`**: se **fusiona** con el que ya tengas. Los valores del repo ganan, las listas se suman y no se borra nada tuyo. Antes de cambiarlo guarda una copia `settings.json.bak-<fecha>`.
-- **`CLAUDE.md`**: el contenido del repo va dentro de un bloque `<!-- claude-setup:start -->…<!-- claude-setup:end -->`. Lo que esté fuera del bloque (tuyo o de RTK) se respeta.
-- **`hooks/`, `output-styles/`, `skills/`, `agents/`, `commands/`**: se copian archivo por archivo a `~/.claude`.
-- **`{{NODE}}`** en `settings.json` se sustituye por la ruta absoluta del Node por defecto de fnm, para que los hooks no dependan del PATH.
-- **`{{CLAUDE_DIR}}`** en `settings.json` se sustituye por la ruta absoluta de `~/.claude` de cada máquina, así los comandos de la statusline y los hooks funcionan igual en Windows y macOS.
-- Para cambiar permisos o la espera de la notificación, edita `config/settings.json` antes de ejecutar.
+- **`settings.json`**: **merged** into the one you have. Repo values win, lists are combined, and nothing of yours is deleted. A `settings.json.bak-<date>` copy is saved before changing it.
+- **`CLAUDE.md`**: the repo content goes inside a `<!-- claude-setup:start -->…<!-- claude-setup:end -->` block. Anything outside the block (yours or RTK's) is kept.
+- **`hooks/`, `output-styles/`, `skills/`, `agents/`, `commands/`**: copied file by file to `~/.claude`.
+- **`{{NODE}}`** in `settings.json` is replaced with the absolute path of fnm's default Node, so the hooks don't depend on PATH.
+- **`{{CLAUDE_DIR}}`** in `settings.json` is replaced with each machine's absolute `~/.claude` path, so the status line and hook commands work the same on every system.
+- To change permissions or the notification delay, edit `config/settings.json` before running.
 
-Solo la config, sin instalar nada:
+Config only, installing nothing:
 ```bash
 node scripts/apply-config.js --dry-run
 ```
 
-## Decisiones de seguridad
+## Security decisions
 
-- RTK se configura con `--auto-patch`, que **nunca** activa su proxy de API ni el "delegate reads". La telemetría queda apagada (`RTK_TELEMETRY_DISABLED=1`).
-- Ponytail: deja su `webhookUrl` vacío, así no sale nada de tu máquina.
-- **No pongas secretos** (API keys, tokens) en este repo, y mantenlo **privado**.
+- RTK is configured with `--auto-patch`, which **never** enables its API proxy or "delegate reads". Telemetry stays off (`RTK_TELEMETRY_DISABLED=1`).
+- Ponytail: leave its `webhookUrl` empty, so nothing leaves your machine.
+- **Don't put secrets** (API keys, tokens) in this repo, and keep it **private**.
 
-## Versiones revisadas (2026-11-18)
+## Reviewed versions (2026-11-18)
 
-| Repo | Versión | Commit |
+| Repo | Version | Commit |
 |---|---|---|
 | rtk-ai/rtk | 0.49.0 | `3ab08be` |
 | DietrichGebert/ponytail | 5.3.3 | `96608e0` |
 | JuliusBrussee/caveman | 4.1.0 | `a192894` |
+| matcra587/claude-themes | — | `8c3b74f` |
 
-Los plugins se actualizan solos desde su repo. Revisa los cambios antes de actualizar a versiones mayores.
+Plugins update themselves from their repos. Review the changes before moving to major versions.
 
-## Desinstalar
+## Uninstall
 
 ```bash
 rtk init -g --uninstall
 claude plugin uninstall ponytail@ponytail
 claude plugin uninstall caveman@caveman
+claude plugin uninstall catppuccin@claude-themes
+claude plugin uninstall session-files@claude-setup
+claude plugin uninstall next-steps@claude-setup
 ```
-Y el binario de RTK: `winget uninstall rtk-ai.rtk` (Windows) o `brew uninstall rtk` (macOS y Linux con brew).
+And the RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).

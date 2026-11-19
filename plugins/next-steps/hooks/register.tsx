@@ -12,10 +12,10 @@ const TEST_FILE = /(^|\/)(tests?|__tests__|spec)\/|\.(test|spec)\.[a-z0-9]+$|_te
 const CODE_FILE = /\.(js|jsx|mjs|cjs|ts|tsx|py|go|rs|rb|java|kt|cs|php|swift|c|cc|cpp|h|hpp|vue|svelte)$/i
 
 const STEP = {
-  error: { key: 'error', label: 'Explica el error', prompt: 'Explica el último error que salió y cómo arreglarlo.' },
-  tests: { key: 'tests', label: 'Correr los tests', prompt: 'Corre los tests relacionados con lo que cambiaste y dime si algo falla.' },
-  diff: { key: 'diff', label: 'Ver el diff', prompt: 'Resume el git diff de los cambios que hiciste en este turno.' },
-  commit: { key: 'commit', label: 'Hacer commit', prompt: 'Haz commit de estos cambios con un mensaje claro.' },
+  error: { key: 'error', label: 'Explain the error', prompt: 'Explain the last error and how to fix it.' },
+  tests: { key: 'tests', label: 'Run the tests', prompt: 'Run the tests related to what you changed and tell me if anything fails.' },
+  diff: { key: 'diff', label: 'View the diff', prompt: 'Summarize the git diff of the changes you made this turn.' },
+  commit: { key: 'commit', label: 'Commit', prompt: 'Commit these changes with a clear message.' },
 } satisfies Record<string, Step>
 
 type ToolInput = { tool: string; file_path?: string; notebook_path?: string }
@@ -102,7 +102,7 @@ export const register: Register = on => {
     const { Box, Button, Text } = $.ui.resolve(e)
     return (
       <Box>
-        <Text dimColor>Siguiente: </Text>
+        <Text dimColor>Next: </Text>
         {list.map((step, i) => (
           <Button
             key={step.key}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SessionEnd hook: append one row per session to ~/.claude/logs/<YYYY-MM>.md
-//   | Fecha | Hora | Carpeta | Duración | Turnos | Ediciones | Tema |
+//   | Date | Time | Folder | Duration | Turns | Edits | Topic |
 // Sessions with no prompt are skipped. Nothing leaves the machine.
 // Env: SESSION_LOG=0 disables it, SESSION_LOG_TOPIC=0 leaves the topic out.
 
@@ -10,7 +10,7 @@ const path = require('path');
 const L = require('./lib');
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
-const HEADER = '| Fecha | Hora | Carpeta | Duración | Turnos | Ediciones | Tema |\n|---|---|---|---|---|---|---|\n';
+const HEADER = '| Date | Time | Folder | Duration | Turns | Edits | Topic |\n|---|---|---|---|---|---|---|\n';
 
 const cell = (s) => String(s).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
 

@@ -4,7 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { FileEntry } from '../types'
 
 const PANE = 'session-files'
-const TITLE = 'Archivos'
+const TITLE = 'Files'
 
 // Change the tag when FileEntry's fields change: it declines what an earlier
 // version stored, which outlives a reload.
@@ -54,15 +54,15 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await update($, cwd, () => e.cwd)
     await $.command.register({
-      name: 'archivos',
-      description: 'Muestra los archivos que Claude leyó, editó o creó en esta sesión',
+      name: 'files',
+      description: 'Show the files Claude read, edited or created in this session',
     })
     return next(e)
   })
 
-  on('command.run', { command: 'archivos' }, async $ => {
+  on('command.run', { command: 'files' }, async $ => {
     await open($)
-    return { text: 'Panel de archivos abierto.' }
+    return { text: 'Files pane opened.' }
   })
 
   on('tool.call', { tool: 'Read' }, async ($, e, next) => {
@@ -103,7 +103,7 @@ export const register: Register = on => {
     if (list.length === 0) {
       return (
         <Box flexDirection="column">
-          <Text dimColor>Todavía no hay archivos en esta sesión.</Text>
+          <Text dimColor>No files in this session yet.</Text>
         </Box>
       )
     }
@@ -147,9 +147,9 @@ export const register: Register = on => {
             {line.text}
           </Text>
         ))}
-        {lines.length > shown.length && <Text dimColor>… {lines.length - shown.length} más</Text>}
+        {lines.length > shown.length && <Text dimColor>… {lines.length - shown.length} more</Text>}
         <Text dimColor>
-          {reads} leídos · {edited} editados · {created} nuevos
+          {reads} read · {edited} edited · {created} new
         </Text>
       </Box>
     )

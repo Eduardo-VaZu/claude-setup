@@ -1,16 +1,16 @@
-# Plugins de Claude Code a instalar.
-# Formato: <marketplace> <plugin@marketplace>
-#   <marketplace> es un repo de GitHub (owner/repo) o "./" para el marketplace
-#   de este mismo repo (los mods de plugins/).
-# Comenta una línea con # para no instalar ese plugin.
+# Claude Code plugins to install.
+# Format: <marketplace> <plugin@marketplace>
+#   <marketplace> is a GitHub repo (owner/repo) or "./" for this repo's own
+#   marketplace (the mods in plugins/).
+# Comment a line out with # to skip that plugin.
 
-# Reductores de tokens
+# Token reducers
 DietrichGebert/ponytail   ponytail@ponytail
 JuliusBrussee/caveman     caveman@caveman
 
-# Tema (luego elige la variante con /theme)
+# Theme (then pick the variant with /theme)
 matcra587/claude-themes   catppuccin@claude-themes
 
-# Mods propios (este repo)
+# Own mods (this repo)
 ./                        session-files@claude-setup
 ./                        next-steps@claude-setup

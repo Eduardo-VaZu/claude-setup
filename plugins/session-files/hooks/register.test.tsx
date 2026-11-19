@@ -5,7 +5,7 @@ const PANE = {
   component: 'Pane',
   requestId: 'session-files',
   props: {
-    title: 'Archivos',
+    title: 'Files',
     isFocused: false,
     bodyColumns: 40,
     placement: 'dock',
@@ -15,7 +15,7 @@ const PANE = {
 } as const
 
 test('the pane groups read, edited and created files by folder', async ($, on) => {
-  on('command.register', () => ({ value: { command: 'archivos' } }))
+  on('command.register', () => ({ value: { command: 'files' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('fs.exists', () => ({ value: false }))
@@ -33,13 +33,13 @@ test('the pane groups read, edited and created files by folder', async ($, on) =
     expect((await ui.find({ type: 'Text', text: /auth\.ts/ }))?.text).toBe('   auth.ts  ✏️ 1')
     expect((await ui.find({ type: 'Text', text: /auth\.test\.ts/ }))?.text).toBe('   auth.test.ts  ✨')
     expect((await ui.find({ type: 'Text', text: /package\.json/ }))?.text).toBe('package.json  👁')
-    expect((await ui.find({ type: 'Text', text: /leídos/ }))?.text).toBe('1 leídos · 1 editados · 1 nuevos')
+    expect((await ui.find({ type: 'Text', text: / read · / }))?.text).toBe('1 read · 1 edited · 1 new')
     await ui.unmount()
   }
 })
 
 test('a failed call is not counted', async ($, on) => {
-  on('command.register', () => ({ value: { command: 'archivos' } }))
+  on('command.register', () => ({ value: { command: 'files' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('tool.call', () => ({ result: {}, isError: true }))
@@ -48,6 +48,6 @@ test('a failed call is not counted', async ($, on) => {
   await $.tool.call({ tool: 'Read', file_path: '/proj/missing.ts' })
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect((await ui.find({ type: 'Text' }))?.text).toBe('Todavía no hay archivos en esta sesión.')
+  expect((await ui.find({ type: 'Text' }))?.text).toBe('No files in this session yet.')
   await ui.unmount()
 })

@@ -102,16 +102,16 @@ try {
     const secs = Math.round((Date.now() - started) / 1000);
     if (started && secs >= MIN) {
       const time = secs >= 60 ? `${Math.floor(secs / 60)} min ${secs % 60} s` : `${secs} s`;
-      notify('Claude Code terminó', `${folder} · ${time}`, 'done');
+      notify('Claude Code finished', `${folder} · ${time}`, 'done');
     }
   } else if (mode === 'permission') {
     if (isPermissionPrompt(input)) {
       const what = detail(input.message);
-      notify('Claude necesita tu permiso', what ? `${folder} · ${what}` : folder, 'permission');
+      notify('Claude needs your permission', what ? `${folder} · ${what}` : folder, 'permission');
     }
   } else if (mode === 'test') {
-    notify('Claude Code terminó', 'prueba · 1 min 5 s', 'done');
-    setTimeout(() => notify('Claude necesita tu permiso', 'prueba · Bash', 'permission'), 3000);
+    notify('Claude Code finished', 'test · 1 min 5 s', 'done');
+    setTimeout(() => notify('Claude needs your permission', 'test · Bash', 'permission'), 3000);
     return;
   }
 } catch { /* no start stamp or unwritable tmp: stay silent */ }
