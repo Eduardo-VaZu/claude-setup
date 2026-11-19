@@ -18,6 +18,17 @@ After installing Node and the CLI, open a new terminal so `PATH` is refreshed.
 
 ## Automatic installation
 
+The shortest path is `bootstrap`, which installs `make` if needed and then runs `make install` (or the target you pass):
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File bootstrap.ps1
+```
+```bash
+# macOS and Linux
+./bootstrap.sh
+```
+
+The installers can also be run directly:
 ```powershell
 # Windows
 .\install.ps1 -DryRun

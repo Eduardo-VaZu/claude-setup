@@ -27,7 +27,36 @@ Requirements, manual installation and details of each piece: **[docs/install-gui
 
 ## Usage
 
-Prerequisite: **git**, plus **winget** on Windows, **Homebrew** on macOS, or **brew, apt, dnf, pacman or zypper** on Linux. The script installs the rest.
+Prerequisite: **git**, plus **winget** on Windows, **Homebrew** on macOS, or **brew, apt, dnf, pacman or zypper** on Linux. The scripts install the rest.
+
+### Quick start: one command
+
+`bootstrap` installs `make` if it is missing, then runs `make install`:
+
+```powershell
+# Windows
+git clone https://github.com/Eduardo-VaZu/claude-setup.git
+cd claude-setup
+powershell -ExecutionPolicy Bypass -File bootstrap.ps1 dry-run   # see what it would do
+powershell -ExecutionPolicy Bypass -File bootstrap.ps1
+```
+```bash
+# macOS and Linux
+git clone https://github.com/Eduardo-VaZu/claude-setup.git
+cd claude-setup
+./bootstrap.sh dry-run
+./bootstrap.sh
+```
+
+Any `make` target works as the argument (`bootstrap.sh test`, `bootstrap.ps1 config`…). How it gets `make`:
+
+| System | If `make` is missing |
+|---|---|
+| Windows | `winget install ezwinports.make` |
+| macOS | `brew install make` (runs it as `gmake`); without Homebrew it opens the Command Line Tools installer (`xcode-select --install`) and asks you to run it again |
+| Linux | `apt-get`, `dnf`, `pacman` or `zypper` (with `sudo`), or `brew` |
+
+### Without make
 
 **Windows (PowerShell):**
 ```powershell
