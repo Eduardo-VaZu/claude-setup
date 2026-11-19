@@ -49,6 +49,26 @@ test('a failed shell command comes first; outside git there is no diff or commit
   await ui.unmount()
 })
 
+test('a failed shell command followed by one that works offers no error', async ($, on) => {
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('fs.exists', () => ({ value: true }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('tool.call', (_, e) => (e.tool === 'Bash' && e.command === 'npm test' ? { result: {}, isError: true } : { result: {} }))
+  on('turn.complete', () => ({ text: '' }))
+
+  await $.session.start({ cwd: '/proj', surface: 'desktop', isInteractive: true })
+  await $.prompt.submit({ text: 'fix the tests' })
+  await $.tool.call({ tool: 'Bash', command: 'npm test' })
+  await $.tool.call({ tool: 'Edit', file_path: '/proj/src/a.ts', old_string: 'a', new_string: 'b' })
+  await $.tool.call({ tool: 'Bash', command: 'npm run build' })
+  await $.turn.complete(TURN as never)
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect(await ui.find({ type: 'Button', key: 'error' })).toBeUndefined()
+  expect((await ui.find({ type: 'Button', key: 'tests' }))?.text).toBe('Run the tests')
+  await ui.unmount()
+})
+
 test('a turn that only read files shows no band', async ($, on) => {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('fs.exists', () => ({ value: true }))

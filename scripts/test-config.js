@@ -38,6 +38,16 @@ try {
   const rows = fs.readFileSync(path.join(dir, 'logs', '2026-01.md'), 'utf8').split('\n').filter((l) => l.startsWith('| 2026'));
   assert.strictEqual(rows.length, 2, 'one row per session');
   assert.ok(rows[0].endsWith('<!-- aaa -->') && rows[1].endsWith('<!-- bbb -->'), 'rows keep their order');
+
+  // 3. In a git worktree the status line shows the worktree's branch, not the main checkout's.
+  const repo = path.join(dir, 'repo');
+  const git = (...args) => execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
+  fs.mkdirSync(repo);
+  git('init', '-q', '-b', 'main');
+  git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x');
+  git('worktree', 'add', '-q', '-b', 'feature-x', path.join(repo, 'wt'));
+  const line = run('config/hooks/statusline.js', {}, JSON.stringify({ cwd: path.join(repo, 'wt') }));
+  assert.ok(line.includes('feature-x'), `worktree branch shown: ${line}`);
   console.log('test-config: all checks passed');
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });

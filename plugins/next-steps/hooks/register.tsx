@@ -73,7 +73,8 @@ export const register: Register = on => {
     const input = e as unknown as ToolInput
     const isOk = ran.deny === undefined && ran.isError !== true
 
-    if (SHELL_TOOLS.has(input.tool) && ran.deny === undefined && ran.isError === true) hasFailed = true
+    // The last shell result counts: a failure fixed by a later command (or a grep with no match) is no error to explain.
+    if (SHELL_TOOLS.has(input.tool) && ran.deny === undefined) hasFailed = ran.isError === true
     if (EDIT_TOOLS.has(input.tool) && isOk) {
       const path = (input.file_path ?? input.notebook_path ?? '').replace(/\\/g, '/')
       edits += 1

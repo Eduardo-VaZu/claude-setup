@@ -44,30 +44,20 @@ function readStdin() {
   try { return JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
 }
 
+function git(dir, args) {
+  try {
+    return execFileSync('git', args, {
+      cwd: dir, encoding: 'utf8', timeout: 800, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch { return null; } // not a repo, git missing or slow
+}
+
+// Asks git, so a worktree (where .git is a file) shows its own branch, not the main checkout's.
 function gitInfo(dir, showDirty) {
-  let cur = dir, branch = null;
-  for (let i = 0; i < 25 && cur; i++) {
-    try {
-      const head = fs.readFileSync(path.join(cur, '.git', 'HEAD'), 'utf8').trim();
-      const m = /^ref: refs\/heads\/(.+)$/.exec(head);
-      branch = m ? m[1] : head.slice(0, 7);
-      break;
-    } catch { /* keep walking up */ }
-    const parent = path.dirname(cur);
-    if (parent === cur) break;
-    cur = parent;
-  }
+  const branch = git(dir, ['symbolic-ref', '--short', '-q', 'HEAD']) || git(dir, ['rev-parse', '--short', 'HEAD']);
   if (!branch) return null;
-  let dirty = false;
-  if (showDirty) {
-    try {
-      const out = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], {
-        cwd: dir, encoding: 'utf8', timeout: 800, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
-      });
-      dirty = out.trim().length > 0;
-    } catch { /* git missing or slow: no marker */ }
-  }
-  return { branch, dirty };
+  const status = showDirty ? git(dir, ['status', '--porcelain', '--untracked-files=no']) : '';
+  return { branch, dirty: Boolean(status) };
 }
 
 // Context in use = the prompt size of the latest assistant turn in the transcript.
