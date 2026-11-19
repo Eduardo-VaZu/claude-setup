@@ -29,32 +29,52 @@ Requirements, manual installation and details of each piece: **[docs/install-gui
 
 Prerequisite: **git**, plus **winget** on Windows, **Homebrew** on macOS, or **brew, apt, dnf, pacman or zypper** on Linux. The scripts install the rest.
 
-### Quick start: one command
+### Quick start
 
-`bootstrap` installs `make` if it is missing, then runs `make install`:
+**1. Clone and install `make`** (only once per machine; `bootstrap` installs `make` and nothing else):
 
 ```powershell
 # Windows
 git clone https://github.com/Eduardo-VaZu/claude-setup.git
 cd claude-setup
-powershell -ExecutionPolicy Bypass -File bootstrap.ps1 dry-run   # see what it would do
 powershell -ExecutionPolicy Bypass -File bootstrap.ps1
 ```
 ```bash
 # macOS and Linux
 git clone https://github.com/Eduardo-VaZu/claude-setup.git
 cd claude-setup
-./bootstrap.sh dry-run
 ./bootstrap.sh
 ```
 
-Any `make` target works as the argument (`bootstrap.sh test`, `bootstrap.ps1 config`…). How it gets `make`:
-
-| System | If `make` is missing |
+| System | How `bootstrap` gets `make` |
 |---|---|
-| Windows | `winget install ezwinports.make` |
-| macOS | `brew install make` (runs it as `gmake`); without Homebrew it opens the Command Line Tools installer (`xcode-select --install`) and asks you to run it again |
+| Windows | `winget install ezwinports.make` (open a new terminal if `make` is not found right after) |
+| macOS | `xcode-select --install`: the Command Line Tools, which also bring git. Usually already there |
 | Linux | `apt-get`, `dnf`, `pacman` or `zypper` (with `sudo`), or `brew` |
+
+**2. Install with `make`:**
+
+```bash
+make dry-run    # see what it would do
+make install    # install everything
+```
+
+### Make commands
+
+The same on every system; the Makefile picks `install.ps1` or `install.sh` by itself.
+
+| Command | What it does |
+|---|---|
+| `make` | Lists the commands |
+| `make dry-run` | Shows what the install would do, changes nothing |
+| `make install` | Installs or updates everything |
+| `make update` | `git pull`, then installs again |
+| `make config` / `make config-dry` | Only applies `config/` to `~/.claude` (or shows what would change) |
+| `make validate` | Validates the mods and the marketplace |
+| `make test` | Runs the mods' tests |
+| `make notify-test` | Sends the two test notifications |
+
+If `node` or `claude` is not on PATH, pass its path: `make test CLAUDE=/path/to/claude`.
 
 ### Without make
 
@@ -76,23 +96,6 @@ cd claude-setup
 ```
 
 It can be run repeatedly: it skips what is already installed and only applies changes.
-
-### With `make` (optional)
-
-The same commands on any system; the Makefile picks `install.ps1` or `install.sh` by itself. `make` ships with macOS and Linux; on Windows install it with `winget install ezwinports.make`.
-
-| Command | What it does |
-|---|---|
-| `make` | Lists the commands |
-| `make dry-run` | Shows what the install would do, changes nothing |
-| `make install` | Installs or updates everything |
-| `make update` | `git pull`, then installs again |
-| `make config` / `make config-dry` | Only applies `config/` to `~/.claude` (or shows what would change) |
-| `make validate` | Validates the mods and the marketplace |
-| `make test` | Runs the mods' tests |
-| `make notify-test` | Sends the two test notifications |
-
-If `node` or `claude` is not on PATH, pass its path: `make test CLAUDE=/path/to/claude`.
 
 ## How the config is applied
 

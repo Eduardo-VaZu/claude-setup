@@ -18,7 +18,7 @@ After installing Node and the CLI, open a new terminal so `PATH` is refreshed.
 
 ## Automatic installation
 
-The shortest path is `bootstrap`, which installs `make` if needed and then runs `make install` (or the target you pass):
+**1. Install `make`** with `bootstrap` (it installs `make` and nothing else):
 ```powershell
 # Windows
 powershell -ExecutionPolicy Bypass -File bootstrap.ps1
@@ -28,24 +28,14 @@ powershell -ExecutionPolicy Bypass -File bootstrap.ps1
 ./bootstrap.sh
 ```
 
-The installers can also be run directly:
-```powershell
-# Windows
-.\install.ps1 -DryRun
-.\install.ps1
-```
-```bash
-# macOS and Linux
-./install.sh --dry-run
-./install.sh
-```
-
-Or with `make`, the same on all three systems (on Windows first: `winget install ezwinports.make`):
+**2. Use `make` for everything**, the same on all three systems:
 ```bash
 make dry-run
 make install
 ```
 `make` with no arguments lists every command (`config`, `validate`, `test`, `notify-test`, `update`).
+
+Without `make`, the installers can also be run directly: `.\install.ps1 [-DryRun]` on Windows, `./install.sh [--dry-run]` on macOS and Linux.
 
 ## Node versions with fnm
 

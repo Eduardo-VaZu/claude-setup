@@ -1,27 +1,20 @@
 #!/usr/bin/env bash
-# claude-setup bootstrap for macOS and Linux: make sure make exists, then run a make target.
-# Usage:  ./bootstrap.sh            -> make install
-#         ./bootstrap.sh dry-run    -> make dry-run
+# claude-setup bootstrap for macOS and Linux: install make, nothing else.
+# Usage:  ./bootstrap.sh
+# Then use make for everything: make dry-run, make install, ...
 
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
-TARGET="${1:-install}"
 OS="${CLAUDE_SETUP_OS:-$(uname -s)}"
 has() { command -v "$1" >/dev/null 2>&1; }
 
-MAKE=make
-if ! has make; then
+if has make; then
+  echo "make is already installed."
+else
   echo "==> Installing make"
   if [[ "$OS" == Darwin ]]; then
-    if has brew; then
-      brew install make        # Homebrew installs GNU make as gmake
-      MAKE=gmake
-    else
-      # make ships with Apple's Command Line Tools; this opens the installer dialog.
-      xcode-select --install || true
-      echo "Finish the Command Line Tools install, then run ./bootstrap.sh again." >&2
-      exit 1
-    fi
+    # make ships with Apple's Command Line Tools (git needs them too); this opens their installer.
+    xcode-select --install || true
+    echo "Finish the Command Line Tools install, then make is ready." >&2
   elif has apt-get; then sudo apt-get update -qq && sudo apt-get install -y make
   elif has dnf;     then sudo dnf install -y make
   elif has pacman;  then sudo pacman -S --noconfirm make
@@ -31,8 +24,6 @@ if ! has make; then
     echo "No supported package manager found to install make (apt-get, dnf, pacman, zypper, brew)." >&2
     exit 1
   fi
-  has "$MAKE" || { echo "make is still not on PATH. Open a new terminal and run ./bootstrap.sh again." >&2; exit 1; }
 fi
 
-echo "==> $MAKE $TARGET"
-exec "$MAKE" "$TARGET"
+printf '\nNext:  make dry-run   (see what install would do)\n       make install   (install everything)\n       make           (list all commands)\n'
