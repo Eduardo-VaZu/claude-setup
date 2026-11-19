@@ -21,6 +21,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 | Catppuccin theme (terminal) | Theme family from [matcra587/claude-themes](https://github.com/matcra587/claude-themes) (colors only, no code) for Claude Code in a terminal. Pick the variant with `/theme` |
 | `session-files` mod | **Files** side pane with what Claude read (👁), edited (✏️) or created (✨) in the session, grouped by folder. Opens by itself or with `/files` |
 | `next-steps` mod | Band above the prompt after each turn, with one-click buttons: **Explain the error**, **Run the tests**, **View the diff**, **Commit** (keys 1–3). Fixed rules, no model calls |
+| `blast-radius` mod | Guard from [cskwork/claude-code-mods](https://github.com/cskwork/claude-code-mods): before a risky Bash command (`rm -r`, `git clean`, `git checkout -- .`, `git branch -D`, `git stash drop`, `kubectl delete`, SQL wipes, migrations) it shows a dry run of what it would touch and asks **Proceed** or **Cancel**. Deletes inside `/tmp` or `.scratch`/`tmp`/`.tmp` folders run unasked. The `deny` rules above still block `git push --force` and `git reset --hard` first |
 
 It is a **one-time bootstrap per machine** for Claude Code's global configuration, not for specific projects.
 
