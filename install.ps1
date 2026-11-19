@@ -77,15 +77,20 @@ $installedText = if ($installed) { $installed | ConvertTo-Json -Depth 10 -Compre
 if (-not (Has 'claude') -and -not $DryRun) {
     Write-Warning 'claude CLI not available, plugins skipped. Open a new terminal and run again.'
 } else {
+    $addedMarkets = @{}
     foreach ($line in Get-Content (Join-Path $Repo 'plugins.txt')) {
         $line = $line.Trim()
         if (-not $line -or $line.StartsWith('#')) { continue }
         $parts = $line -split '\s+'
         $source = $parts[0]; $plugin = $parts[1]
+        # "./" = this repo's own marketplace (plugins/ folder), by absolute path
+        if ($source.StartsWith('./') -or $source.StartsWith('.\')) { $source = [IO.Path]::GetFullPath((Join-Path $Repo $source)) }
         $market = $plugin.Split('@')[1]
 
-        if ($knownText -match [regex]::Escape("`"$market`"")) { Note "marketplace $market already added" }
+        if ($addedMarkets.ContainsKey($market)) { }
+        elseif ($knownText -match [regex]::Escape("`"$market`"")) { Note "marketplace $market already added" }
         else { [void](Invoke-Native "claude plugin marketplace add $source" { claude plugin marketplace add $source }) }
+        $addedMarkets[$market] = $true
 
         if ($installedText -match [regex]::Escape("`"$plugin`"")) {
             Note "$plugin already installed"; $Summary.Add("$plugin : already installed")

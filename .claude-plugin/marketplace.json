@@ -1,0 +1,20 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "claude-setup",
+  "description": "Mods de interfaz propios de claude-setup",
+  "owner": { "name": "claude-setup" },
+  "plugins": [
+    {
+      "name": "session-files",
+      "description": "Panel lateral con los archivos que Claude leyó, editó o creó en la sesión",
+      "source": "./plugins/session-files",
+      "category": "productivity"
+    },
+    {
+      "name": "next-steps",
+      "description": "Banda sobre el cuadro de texto con siguientes pasos de un clic (tests, diff, commit, error), sin llamadas al modelo",
+      "source": "./plugins/next-steps",
+      "category": "productivity"
+    }
+  ]
+}

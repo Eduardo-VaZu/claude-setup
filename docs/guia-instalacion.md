@@ -80,6 +80,9 @@ Cierra y vuelve a abrir Claude (la app o el CLI) para que carguen los hooks.
 | Permisos | `config/settings.json` → `permissions` | `allow`: comandos de solo lectura (`git status/diff/log/show/branch`, `ls`, `pwd`, `rtk gain`…). `deny`: leer `.env`, `*.pem`, `*.key`, `~/.ssh`, `~/.aws`, `~/.gnupg`, además de `git push --force`, `git reset --hard` y `rm -rf /` o `~` |
 | Statusline | `config/hooks/statusline.js` + `statusline.config.json` | Configurable, ver abajo |
 | Notificaciones | `config/hooks/notify.js` | Dos avisos, cada uno con su sonido (detalle abajo) |
+| Copia antes de compactar | `config/hooks/backup-transcript.js` | Hook `PreCompact` (detalle abajo) |
+| Contexto al iniciar | `config/hooks/session-context.js` | Hook `SessionStart` (detalle abajo) |
+| Registro de sesiones | `config/hooks/session-log.js` | Hook `SessionEnd` (detalle abajo) |
 
 ### Notificaciones
 
@@ -94,6 +97,91 @@ node ~/.claude/hooks/notify.js test
 ```
 
 Los permisos `deny` de lectura solo cubren la herramienta Read. Un comando de shell como `cat .env` no lo bloquean; por eso `cat` no está en `allow` y Claude Code pedirá confirmación.
+
+### Copia antes de compactar
+
+Antes de que Claude Code resuma una conversación (automáticamente o con `/compact`), guarda la conversación completa:
+```
+~/.claude/backups/2026-11-19_143205_mi-proyecto_auto.jsonl   ← original
+~/.claude/backups/2026-11-19_143205_mi-proyecto_auto.md      ← legible: "Tú:" / "Claude:"
+```
+Guarda las últimas `BACKUP_KEEP` copias (20 por defecto; con `0` se desactiva). `BACKUP_MARKDOWN=0` omite el `.md`.
+
+### Contexto al iniciar
+
+Al abrir una sesión, después de `/clear` y tras compactar, Claude recibe un bloque como este:
+```
+Fecha: miércoles 2026-11-19 14:32 · Sistema: Windows
+Git: rama main · 2 archivos modificados · último commit "Fix login" (hace 3 h)
+```
+Fuera de un repo git solo envía la fecha y el sistema. Cuesta unos 40–80 tokens por sesión. `SESSION_CONTEXT=0` lo desactiva.
+
+### Registro de sesiones
+
+Al cerrar cada sesión añade una fila a `~/.claude/logs/<AAAA-MM>.md`:
+```markdown
+| Fecha | Hora | Carpeta | Duración | Turnos | Ediciones | Tema |
+|---|---|---|---|---|---|---|
+| 2026-11-19 | 14:30 | mi-proyecto | 45 min | 12 | 8 | arregla el error de login |
+```
+Los turnos son tus mensajes; las ediciones cuentan las veces que Claude creó o editó archivos; el tema son los primeros 60 caracteres de tu primer mensaje. Las sesiones vacías no se registran. `SESSION_LOG=0` lo desactiva y `SESSION_LOG_TOPIC=0` omite el tema.
+
+### Opciones (en `config/settings.json` → `env`)
+
+| Variable | Por defecto | Efecto |
+|---|---|---|
+| `NOTIFY_MIN_SECONDS` | `60` | Segundos mínimos para el aviso de "Terminó" |
+| `NOTIFY_SOUND` | `1` | `0` silencia los sonidos |
+| `BACKUP_KEEP` | `20` | Copias a conservar; `0` desactiva las copias |
+| `BACKUP_MARKDOWN` | `1` | `0` no genera la versión `.md` |
+| `SESSION_CONTEXT` | `1` | `0` no envía fecha, sistema ni git al iniciar |
+| `SESSION_LOG` | `1` | `0` desactiva el registro |
+| `SESSION_LOG_TOPIC` | `1` | `0` no guarda el tema en el registro |
+
+## Mods de interfaz
+
+Requieren Claude Code 2.1.319 o posterior. Se ven en el CLI y en la app de escritorio, no en las sesiones en la nube.
+
+### Tema Catppuccin
+
+Se instala `catppuccin@claude-themes`. El paquete solo contiene archivos JSON de colores, sin hooks ni código. Después de instalar:
+```text
+/theme
+```
+y elige **Latte** (claro), **Frappé**, **Macchiato** o **Mocha** (oscuros). Si no aparece, ejecuta `/reload-plugins`. Usa las variantes **(ANSI)** solo si tu terminal usa la paleta Catppuccin.
+
+### Panel de archivos (`plugins/session-files`)
+
+```
+📁 src/
+   auth.ts  ✏️ 2
+   session.ts  👁
+📁 tests/
+   auth.test.ts  ✨
+package.json  👁
+2 leídos · 1 editados · 1 nuevos
+```
+👁 leído · ✏️ N editado N veces · ✨ creado en la sesión. Las rutas son relativas a la carpeta de la sesión. Solo cuenta las llamadas que funcionaron. Se abre solo con el primer archivo; si lo cierras, `/archivos` lo vuelve a abrir.
+
+### Siguientes pasos (`plugins/next-steps`)
+
+Al terminar un turno, sugiere hasta 3 pasos según lo que pasó:
+
+| Si en el turno… | Botón | Envía |
+|---|---|---|
+| falló un comando de shell | **Explica el error** | "Explica el último error que salió y cómo arreglarlo." |
+| se editó código o tests | **Correr los tests** | "Corre los tests relacionados con lo que cambiaste…" |
+| hubo ediciones en un repo git | **Ver el diff** / **Hacer commit** | "Resume el git diff…" / "Haz commit de estos cambios…" |
+
+Las teclas 1–3 pulsan los botones y ✕ oculta la banda. Desaparece al escribir el siguiente mensaje. Si el turno solo leyó archivos, no aparece. Las reglas son fijas y no gastan tokens.
+
+### Desarrollo de los mods
+
+Los dos mods viven en `plugins/`, y este repo es su propio marketplace (`.claude-plugin/marketplace.json`). En `plugins.txt`, `./` apunta a él. Para comprobarlos:
+```bash
+claude plugin validate plugins/session-files
+claude plugin test plugins/session-files
+```
 
 ## Personalizar la statusline
 

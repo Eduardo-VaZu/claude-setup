@@ -14,6 +14,12 @@ Mi entorno de Claude Code en un solo comando, para **Windows**, **macOS** y **Li
 | Permisos globales | Permite comandos de solo lectura (`git status`, `git diff`, `ls`…) y bloquea leer `.env`, claves y `~/.ssh`, `git push --force` y `git reset --hard` |
 | Statusline | Barra fija configurable: `🤖 Opus 5.5 │ 📁 carpeta │ ⎇ main* │ 🧠 ▓▓░░░░░░░░ 45k/200k 22% │ ⏱ 12m │ 💲0.42 │ ✏️ +120 -34`. Se ajusta en `config/hooks/statusline.config.json` |
 | Notificaciones con sonido | Avisa cuando una respuesta tarda 60 s o más (`NOTIFY_MIN_SECONDS`) y cuando Claude espera tu permiso. Tiene un sonido distinto para cada caso (`NOTIFY_SOUND=0` lo silencia) |
+| Copia antes de compactar | Guarda la conversación completa (`.jsonl` y `.md` legible) en `~/.claude/backups/`, últimas 20 |
+| Contexto al iniciar | Claude recibe la fecha, el sistema y el estado de git (~40–80 tokens) |
+| Registro de sesiones | Una fila por sesión en `~/.claude/logs/AAAA-MM.md`: fecha, carpeta, duración, turnos, ediciones y tema |
+| Tema Catppuccin | Familia de temas de [matcra587/claude-themes](https://github.com/matcra587/claude-themes) (solo colores, sin código). Elige la variante con `/theme` |
+| Mod `session-files` | Panel lateral **Archivos** con lo que Claude leyó (👁), editó (✏️) o creó (✨) en la sesión, agrupado por carpeta. Se abre solo o con `/archivos` |
+| Mod `next-steps` | Banda sobre el cuadro de texto, después de cada turno, con botones de un clic: **Explica el error**, **Correr los tests**, **Ver el diff**, **Hacer commit** (teclas 1–3). Usa reglas fijas, sin llamadas al modelo |
 
 Es un arranque **único por máquina** para la configuración global de Claude Code, no para proyectos concretos.
 

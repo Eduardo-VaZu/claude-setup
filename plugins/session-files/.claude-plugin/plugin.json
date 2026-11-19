@@ -1,0 +1,7 @@
+{
+  "name": "session-files",
+  "version": "0.1.0",
+  "description": "Side pane with the files Claude read, edited or created in this session, as a tree",
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

@@ -92,12 +92,17 @@ in_file() { [[ -f "$2" ]] && grep -qF "\"$1\"" "$2"; }
 if ! has claude && [[ $DRY == 0 ]]; then
   echo '  WARNING: claude CLI not available, plugins skipped. Open a new terminal and run again.' >&2
 else
+  ADDED=' '
   while read -r source plugin _; do
     [[ -z "${source:-}" || "$source" == \#* ]] && continue
     plugin="${plugin%$'\r'}"
+    # "./" = this repo's own marketplace (plugins/ folder), by absolute path
+    [[ "$source" == ./* ]] && source="$REPO/${source#./}"
     market="${plugin#*@}"
-    if in_file "$market" "$KNOWN"; then note "marketplace $market already added"
+    if [[ "$ADDED" == *" $market "* ]]; then :
+    elif in_file "$market" "$KNOWN"; then note "marketplace $market already added"
     else run "claude plugin marketplace add $source" claude plugin marketplace add "$source" || true; fi
+    ADDED+="$market "
 
     if in_file "$plugin" "$INSTALLED"; then
       note "$plugin already installed"; SUMMARY+=("$plugin : already installed")
