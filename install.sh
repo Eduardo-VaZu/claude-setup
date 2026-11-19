@@ -174,7 +174,7 @@ if has node; then
   args=("$REPO/scripts/apply-config.js"); [[ $DRY == 1 ]] && args+=(--dry-run)
   # Our hooks call this Node by absolute path, so they work even where PATH lacks it.
   [[ -n "$NODE_ALIAS" ]] && export CLAUDE_SETUP_NODE="$NODE_ALIAS/node"
-  if node "${args[@]}"; then SUMMARY+=("Config : applied$([[ $DRY == 1 ]] && echo ' (dry-run)')")
+  if node "${args[@]}"; then SUMMARY+=("Config : applied$([[ $DRY == 1 ]] && echo ' (dry-run)' || true)")
   else SUMMARY+=('Config : check the messages above'); fi
 else
   note 'node not available yet: config step needs Node (installed in step 1).'
