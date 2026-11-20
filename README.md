@@ -13,7 +13,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 | `config/` | Applied to `~/.claude`: `settings.json`, `CLAUDE.md`, hooks, styles and skills |
 | Global permissions | Allows read-only commands (`git status`, `git diff`, `ls`…) and blocks reading `.env`, keys and `~/.ssh`, plus `git push --force` and `git reset --hard` |
 | Status line | Configurable fixed bar: `🤖 Opus 5.5 │ 📁 folder │ ⎇ main* │ 🧠 ▓▓░░░░░░░░ 45k/200k 22% │ ⏱ 12m │ 💲0.42 │ ✏️ +120 -34`. Set in `config/hooks/statusline.config.json` |
-| Notifications with sound | Alerts when an answer takes 60 s or more (`NOTIFY_MIN_SECONDS`) and when Claude waits for your permission, with a different sound for each (`NOTIFY_SOUND=0` mutes them) |
+| Notifications with sound | Alerts when an answer takes 60 s or more (`NOTIFY_MIN_SECONDS`) and when Claude waits for your permission, with a different sound for each (`NOTIFY_SOUND=0` mutes them). Terminal CLI only: the desktop app shows its own banners |
 | Backup before compacting | Saves the full conversation (`.jsonl` and a readable `.md`) to `~/.claude/backups/`, last 20 |
 | Session log | One row per session in `~/.claude/logs/YYYY-MM.md`: date, folder, duration, turns, edits and topic |
 | Catppuccin theme (desktop app) | `catppuccin-desktop` mod: Latte in light mode, Mocha in dark mode, following the app's light/dark setting. Applies by itself at session start |

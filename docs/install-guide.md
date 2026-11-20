@@ -125,7 +125,7 @@ Close and reopen Claude (the app or the CLI) so the hooks load.
 | **Finished** | `UserPromptSubmit` + `Stop` | The answer took `NOTIFY_MIN_SECONDS` or more (60 by default) | `Notification.Default` / Glass / `complete` |
 | **Needs your permission** | `Notification` | Claude waits for you to approve a tool. Shows the folder and what it wants to use (`my-project · Bash`) | `Notification.Reminder` / Sosumi / `dialog-warning` |
 
-The "waiting for your input" notice is ignored on purpose, since "Finished" already covers it. `NOTIFY_SOUND=0` in `settings.json` mutes the sounds and keeps the alerts. To try them after installing:
+Both alerts fire only from the terminal CLI. In the desktop app (`CLAUDE_CODE_ENTRYPOINT=claude-desktop`) the hook stays silent, since the app shows its own banners. The "waiting for your input" notice is ignored on purpose, since "Finished" already covers it. `NOTIFY_SOUND=0` in `settings.json` mutes the sounds and keeps the alerts. To try them after installing:
 ```bash
 node ~/.claude/hooks/notify.js test
 ```

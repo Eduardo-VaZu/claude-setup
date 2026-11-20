@@ -14,6 +14,8 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const mode = process.argv[2];
+// The desktop app shows its own banners for these events: notify only from the terminal CLI.
+if (process.env.CLAUDE_CODE_ENTRYPOINT === 'claude-desktop' && mode !== 'test') process.exit(0);
 const MIN = Number(process.env.NOTIFY_MIN_SECONDS || 60);
 const SOUND = process.env.NOTIFY_SOUND !== '0';
 
