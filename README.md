@@ -4,24 +4,53 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 
 ## What it installs
 
+### Base
+
 | Piece | Purpose |
 |---|---|
 | [fnm](https://github.com/Schniz/fnm) + Node.js LTS | Node version manager for all three systems. Installs the latest LTS as the default version, which is the one the hooks use. In each project it switches version automatically from `.nvmrc` or `.node-version` |
 | Claude Code CLI | Install plugins and use `claude` in the terminal |
 | [RTK](https://github.com/rtk-ai/rtk) | Filters shell command output before it enters the context (saves input tokens) |
-| Plugins from `plugins.txt` | By default [Ponytail](https://github.com/DietrichGebert/ponytail) (less code) and [Caveman](https://github.com/JuliusBrussee/caveman) (shorter answers) |
 | `config/` | Applied to `~/.claude`: `settings.json`, `CLAUDE.md`, hooks, styles and skills |
+
+### Token savings and answer style
+
+| Piece | Purpose |
+|---|---|
+| Plugins from `plugins.txt` | By default [Ponytail](https://github.com/DietrichGebert/ponytail) (less code) and [Caveman](https://github.com/JuliusBrussee/caveman) (shorter answers). `config/CLAUDE.md` adds the rules: answer in Spanish, be brief, use Bash so RTK filters the output |
+
+### Security
+
+| Piece | Purpose |
+|---|---|
 | Global permissions | Allows read-only commands (`git status`, `git diff`, `ls`…) and blocks reading `.env`, keys and `~/.ssh`, plus `git push --force` and `git reset --hard` |
+| `blast-radius` mod | Guard from [cskwork/claude-code-mods](https://github.com/cskwork/claude-code-mods): before a risky Bash command (`rm -r`, `git clean`, `git checkout -- .`, `git branch -D`, `git stash drop`, `kubectl delete`, SQL wipes, migrations) it shows a dry run of what it would touch and asks **Proceed** or **Cancel**. Deletes inside `/tmp` or `.scratch`/`tmp`/`.tmp` folders run unasked. The `deny` rules above still block `git push --force` and `git reset --hard` first |
+| `secret-guard` mod | Vendored from [hamzafer/claude-code-mods](https://github.com/hamzafer/claude-code-mods) (MIT) into `plugins/`: replaces API keys in tool output with a label before Claude reads them, and asks before a write, `git commit` or `git push` adds one. Uses `gitleaks` too when installed; nothing leaves the machine |
+
+### Look
+
+| Piece | Purpose |
+|---|---|
+| Catppuccin theme (desktop app) | `catppuccin-desktop` mod: Latte in light mode, Mocha in dark mode, following the app's light/dark setting. Applies by itself at session start |
+| Catppuccin theme (terminal) | Theme family from [matcra587/claude-themes](https://github.com/matcra587/claude-themes) (colors only, no code) for Claude Code in a terminal. Pick the variant with `/theme` |
 | Status line | Configurable fixed bar: `🤖 Opus 5.5 │ 📁 folder │ ⎇ main* │ 🧠 ▓▓░░░░░░░░ 45k/200k 22% │ ⏱ 12m │ 💲0.42 │ ✏️ +120 -34`. Set in `config/hooks/statusline.config.json` |
+
+### Panes and UI
+
+| Piece | Purpose |
+|---|---|
+| `session-files` mod | **Files** side pane with what Claude read (👁), edited (✏️) or created (✨) in the session, grouped by folder. Opens by itself or with `/files` |
+| `visual-review` mod | From [dougcunha/claude-mods](https://github.com/dougcunha/claude-mods): `/visual-review` draws the branch's design as a diagram in the browser (local server, one Sonnet subagent per run) |
+
+### Session hooks (`config/hooks/`)
+
+| Piece | Purpose |
+|---|---|
 | Notifications with sound | Alerts when an answer takes 60 s or more (`NOTIFY_MIN_SECONDS`) and when Claude waits for your permission, with a different sound for each (`NOTIFY_SOUND=0` mutes them). Terminal CLI only: the desktop app shows its own banners |
 | Backup before compacting | Saves the full conversation (`.jsonl` and a readable `.md`) to `~/.claude/backups/`, last 20 |
 | Session log | One row per session in `~/.claude/logs/YYYY-MM.md`: date, folder, duration, turns, edits and topic |
-| Catppuccin theme (desktop app) | `catppuccin-desktop` mod: Latte in light mode, Mocha in dark mode, following the app's light/dark setting. Applies by itself at session start |
-| Catppuccin theme (terminal) | Theme family from [matcra587/claude-themes](https://github.com/matcra587/claude-themes) (colors only, no code) for Claude Code in a terminal. Pick the variant with `/theme` |
-| `session-files` mod | **Files** side pane with what Claude read (👁), edited (✏️) or created (✨) in the session, grouped by folder. Opens by itself or with `/files` |
-| `blast-radius` mod | Guard from [cskwork/claude-code-mods](https://github.com/cskwork/claude-code-mods): before a risky Bash command (`rm -r`, `git clean`, `git checkout -- .`, `git branch -D`, `git stash drop`, `kubectl delete`, SQL wipes, migrations) it shows a dry run of what it would touch and asks **Proceed** or **Cancel**. Deletes inside `/tmp` or `.scratch`/`tmp`/`.tmp` folders run unasked. The `deny` rules above still block `git push --force` and `git reset --hard` first |
-| `secret-guard` mod | Vendored from [hamzafer/claude-code-mods](https://github.com/hamzafer/claude-code-mods) (MIT) into `plugins/`: replaces API keys in tool output with a label before Claude reads them, and asks before a write, `git commit` or `git push` adds one. Uses `gitleaks` too when installed; nothing leaves the machine |
-| `visual-review` mod | From [dougcunha/claude-mods](https://github.com/dougcunha/claude-mods): `/visual-review` draws the branch's design as a diagram in the browser (local server, one Sonnet subagent per run) |
+
+Retired on 2026-11-20 because they duplicated the desktop app or cost tokens on every prompt: `task-board`, `next-steps`, `progress-bar`, `replay-theater`, `topic-guard`, `session-cleanup` (with `session-info`) and the `session-context` hook.
 
 It is a **one-time bootstrap per machine** for Claude Code's global configuration, not for specific projects.
 
