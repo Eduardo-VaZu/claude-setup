@@ -24,7 +24,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 | Piece | Purpose |
 |---|---|
 | Global permissions | Allows read-only commands (`git status`, `git diff`, `ls`…) and blocks reading `.env`, keys and `~/.ssh`, plus `git push --force` and `git reset --hard` |
-| `blast-radius` mod | Guard from [cskwork/claude-code-mods](https://github.com/cskwork/claude-code-mods): before a risky Bash command (`rm -r`, `git clean`, `git checkout -- .`, `git branch -D`, `git stash drop`, `kubectl delete`, SQL wipes, migrations) it shows a dry run of what it would touch and asks **Proceed** or **Cancel**. Deletes inside `/tmp` or `.scratch`/`tmp`/`.tmp` folders run unasked. The `deny` rules above still block `git push --force` and `git reset --hard` first |
+| `blast-radius` mod (0.4.0, no network) | Guard from [cskwork/claude-code-mods](https://github.com/cskwork/claude-code-mods): before a risky Bash command (`rm -r`, `git clean`, `git checkout -- .`, `git branch -D`, `git stash drop`, `kubectl delete`, SQL wipes, migrations) it shows a dry run of what it would touch and asks **Proceed** or **Cancel**. Deletes inside `/tmp` or `.scratch`/`tmp`/`.tmp` folders run unasked. The `deny` rules above still block `git push --force` and `git reset --hard` first |
 | `secret-guard` mod | Vendored from [hamzafer/claude-code-mods](https://github.com/hamzafer/claude-code-mods) (MIT) into `plugins/`: replaces API keys in tool output with a label before Claude reads them, and asks before a write, `git commit` or `git push` adds one. Uses `gitleaks` too when installed; nothing leaves the machine |
 
 ### Look
@@ -40,7 +40,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 | Piece | Purpose |
 |---|---|
 | `session-files` mod | **Files** side pane with what Claude read (👁), edited (✏️) or created (✨) in the session, grouped by folder. Opens by itself or with `/files` |
-| `visual-review` mod | From [dougcunha/claude-mods](https://github.com/dougcunha/claude-mods): `/visual-review` draws the branch's design as a diagram in the browser (local server, one Sonnet subagent per run) |
+| `visual-review` mod (0.3.0) | From [dougcunha/claude-mods](https://github.com/dougcunha/claude-mods): `/visual-review` draws the branch's design as a diagram in the browser (local server bound to `127.0.0.1` with a per-run token, one Sonnet subagent per run) |
 
 ### Session hooks (`config/hooks/`)
 
@@ -50,7 +50,19 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 | Backup before compacting | Saves the full conversation (`.jsonl` and a readable `.md`) to `~/.claude/backups/`, last 20 |
 | Session log | One row per session in `~/.claude/logs/YYYY-MM.md`: date, folder, duration, turns, edits and topic |
 
-Retired on 2026-11-20 because they duplicated the desktop app or cost tokens on every prompt: `task-board`, `next-steps`, `progress-bar`, `replay-theater`, `topic-guard`, `session-cleanup` (with `session-info`) and the `session-context` hook. `make install` removes them from machines that still have them (listed in `retired.json`).
+### Maintenance
+
+| Piece | Purpose |
+|---|---|
+| `make install` / `make dry-run` | Installs or updates everything, then runs `scripts/retire.js` |
+| `retired.json` + `scripts/retire.js` | Remove the retired plugins, marketplaces, files and env keys from any machine that still has them |
+| `make uninstall` / `make uninstall-dry` | Leave a clean Claude (see [Uninstall](#uninstall)). Asks you to type `yes`, keeps your own settings, and also deletes caveman's and ponytail's state |
+| `scripts/lib.js` | Shared helpers: backups that keep the last 5 copies of each file, and a runner for `claude`/`rtk` that also finds npm's `.cmd` shims on Windows |
+| `make test` / `make validate` | Self-checks for config apply, uninstall, retire, backup pruning and `notify.js`, plus the mods' own tests |
+
+Retired on 2026-11-20 because they duplicated the desktop app or cost tokens on every prompt: `task-board`, `next-steps`, `progress-bar`, `replay-theater`, `topic-guard`, `session-cleanup` (with `session-info`) the `session-context` hook, and the `cc-mods` and `marco-mods` marketplaces. `make install` removes them from machines that still have them (listed in `retired.json`).
+
+Not tested yet: Windows (`install.ps1`, the `.cmd` shims) and whether the VS Code extension also shows its own notifications.
 
 It is a **one-time bootstrap per machine** for Claude Code's global configuration, not for specific projects.
 
