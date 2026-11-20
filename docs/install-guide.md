@@ -201,21 +201,9 @@ package.json  👁
 ```
 👁 read · ✏️ N edited N times · ✨ created in the session. Paths are relative to the session folder. Only calls that succeeded count. It opens by itself with the first file; if you close it, `/files` reopens it.
 
-### Next steps (`plugins/next-steps`)
-
-When a turn ends, it suggests up to 3 steps based on what happened:
-
-| If during the turn… | Button | Sends |
-|---|---|---|
-| a shell command failed | **Explain the error** | "Explain the last error and how to fix it." |
-| code or tests were edited | **Run the tests** | "Run the tests related to what you changed…" |
-| there were edits in a git repo | **View the diff** / **Commit** | "Summarize the git diff…" / "Commit these changes…" |
-
-Keys 1–3 press the buttons and ✕ hides the band. It disappears when you type the next message. If the turn only read files, it doesn't show. The rules are fixed and cost no tokens. It counts any shell command with a non-zero exit code as a failure, even a harmless one.
-
 ### Developing the mods
 
-Both mods live in `plugins/`, and this repo is their own marketplace (`.claude-plugin/marketplace.json`). In `plugins.txt`, `./` points at it. To check them:
+The own mods live in `plugins/`, and this repo is their own marketplace (`.claude-plugin/marketplace.json`). In `plugins.txt`, `./` points at it. To check them:
 ```bash
 make validate
 make test
@@ -278,8 +266,12 @@ rtk init -g --uninstall
 claude plugin uninstall ponytail@ponytail
 claude plugin uninstall caveman@caveman
 claude plugin uninstall catppuccin@claude-themes
-claude plugin uninstall session-files@claude-setup
-claude plugin uninstall next-steps@claude-setup
+claude plugin uninstall blast-radius@claude-code-mods
+claude plugin uninstall topic-guard@claude-mods
+claude plugin uninstall session-cleanup@claude-mods
+claude plugin uninstall visual-review@claude-mods
 claude plugin uninstall catppuccin-desktop@claude-setup
+claude plugin uninstall session-files@claude-setup
+claude plugin uninstall secret-guard@claude-setup
 ```
 RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).

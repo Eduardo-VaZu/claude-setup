@@ -43,18 +43,14 @@ config-dry:
 
 validate:
 	$(CLAUDE) plugin validate plugins/session-files
-	$(CLAUDE) plugin validate plugins/next-steps
 	$(CLAUDE) plugin validate plugins/catppuccin-desktop
 	$(CLAUDE) plugin validate plugins/secret-guard
-	$(CLAUDE) plugin validate plugins/replay-theater
 	$(CLAUDE) plugin validate .
 
 test:
 	$(NODE) scripts/test-config.js
 	$(CLAUDE) plugin test plugins/session-files
-	$(CLAUDE) plugin test plugins/next-steps
 	$(CLAUDE) plugin test plugins/secret-guard
-	$(CLAUDE) plugin test plugins/replay-theater
 
 notify-test:
 	$(NODE) config/hooks/notify.js test

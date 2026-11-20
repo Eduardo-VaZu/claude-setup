@@ -20,12 +20,11 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 | Catppuccin theme (desktop app) | `catppuccin-desktop` mod: Latte in light mode, Mocha in dark mode, following the app's light/dark setting. Applies by itself at session start |
 | Catppuccin theme (terminal) | Theme family from [matcra587/claude-themes](https://github.com/matcra587/claude-themes) (colors only, no code) for Claude Code in a terminal. Pick the variant with `/theme` |
 | `session-files` mod | **Files** side pane with what Claude read (👁), edited (✏️) or created (✨) in the session, grouped by folder. Opens by itself or with `/files` |
-| `next-steps` mod | Band above the prompt after each turn, with one-click buttons: **Explain the error**, **Run the tests**, **View the diff**, **Commit** (keys 1–3). Fixed rules, no model calls |
 | `blast-radius` mod | Guard from [cskwork/claude-code-mods](https://github.com/cskwork/claude-code-mods): before a risky Bash command (`rm -r`, `git clean`, `git checkout -- .`, `git branch -D`, `git stash drop`, `kubectl delete`, SQL wipes, migrations) it shows a dry run of what it would touch and asks **Proceed** or **Cancel**. Deletes inside `/tmp` or `.scratch`/`tmp`/`.tmp` folders run unasked. The `deny` rules above still block `git push --force` and `git reset --hard` first |
-| `progress-bar` mod | From [PsychQuant/cc-mods](https://github.com/PsychQuant/cc-mods): a bar above the prompt for each background Bash command (tests, installs, downloads), read from the last percentage it prints, with time left from past runs. Spinner when it prints none. UI text is in Chinese |
-| `task-board` mod | From [MarcoCarnevali/claude-code-mods](https://github.com/MarcoCarnevali/claude-code-mods): **To do / Doing / Done** side pane filled from Claude's to-do list and approved plans. Add or drag cards, or hand one to Claude with **▶ Work on it**. Opens with `/board`; one board per session |
 | `secret-guard` mod | Vendored from [hamzafer/claude-code-mods](https://github.com/hamzafer/claude-code-mods) (MIT) into `plugins/`: replaces API keys in tool output with a label before Claude reads them, and asks before a write, `git commit` or `git push` adds one. Uses `gitleaks` too when installed; nothing leaves the machine |
-| `replay-theater` mod | Vendored from [hamzafer/claude-code-mods](https://github.com/hamzafer/claude-code-mods) (MIT) into `plugins/`: `/replay` steps through the last turn's file edits, one diff at a time |
+| `topic-guard` mod | From [dougcunha/claude-mods](https://github.com/dougcunha/claude-mods): holds a prompt that starts a new topic and offers `/clear`. One Haiku call per typed prompt, only once the context is at 20% or more |
+| `session-cleanup` mod | From [dougcunha/claude-mods](https://github.com/dougcunha/claude-mods): `/cleanup` moves the temp files the session created to the Trash and lists leftover git items. Pulls in `session-info` |
+| `visual-review` mod | From [dougcunha/claude-mods](https://github.com/dougcunha/claude-mods): `/visual-review` draws the branch's design as a diagram in the browser (local server, one Sonnet subagent per run) |
 
 It is a **one-time bootstrap per machine** for Claude Code's global configuration, not for specific projects.
 
@@ -141,8 +140,12 @@ rtk init -g --uninstall
 claude plugin uninstall ponytail@ponytail
 claude plugin uninstall caveman@caveman
 claude plugin uninstall catppuccin@claude-themes
-claude plugin uninstall session-files@claude-setup
-claude plugin uninstall next-steps@claude-setup
+claude plugin uninstall blast-radius@claude-code-mods
+claude plugin uninstall topic-guard@claude-mods
+claude plugin uninstall session-cleanup@claude-mods
+claude plugin uninstall visual-review@claude-mods
 claude plugin uninstall catppuccin-desktop@claude-setup
+claude plugin uninstall session-files@claude-setup
+claude plugin uninstall secret-guard@claude-setup
 ```
 And the RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).

@@ -13,12 +13,6 @@
       "category": "productivity"
     },
     {
-      "name": "next-steps",
-      "description": "Band above the prompt with one-click next steps (tests, diff, commit, error), no model calls",
-      "source": "./plugins/next-steps",
-      "category": "productivity"
-    },
-    {
       "name": "catppuccin-desktop",
       "description": "Catppuccin look for the desktop app: Latte in light mode, Mocha in dark mode",
       "source": "./plugins/catppuccin-desktop",
@@ -29,12 +23,6 @@
       "description": "Hides API keys in tool output and asks before a write, commit or push adds one (vendored from hamzafer/claude-code-mods, MIT)",
       "source": "./plugins/secret-guard",
       "category": "security"
-    },
-    {
-      "name": "replay-theater",
-      "description": "Step through the last turn's file edits, one diff at a time, with /replay (vendored from hamzafer/claude-code-mods, MIT)",
-      "source": "./plugins/replay-theater",
-      "category": "productivity"
     }
   ]
 }

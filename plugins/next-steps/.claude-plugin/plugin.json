@@ -1,7 +1,0 @@
-{
-  "name": "next-steps",
-  "version": "0.1.0",
-  "description": "Band above the prompt with one-click next steps after a turn (run tests, view diff, commit, explain an error); fixed rules, no model calls",
-  "license": "MIT",
-  "types": "./types/index.d.ts"
-}
