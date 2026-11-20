@@ -1,7 +1,8 @@
----
-description: Analiza las skills de los proyectos de Interviews y crea el plugin project-kit (skills genéricas de back, front, migraciones, scaffold, Docker y Terraform)
----
+# Prompt: project-kit
 
+Prompt de un solo uso: pégalo en un chat de Claude Code abierto en la carpeta Interviews, con claude-setup agregada a la sesión. Analiza las skills de los proyectos y crea el plugin `project-kit`.
+
+```text
 Mis proyectos están en la carpeta de trabajo (Interviews) y mi setup global en la carpeta claude-setup agregada a la sesión. Primero detecta las rutas reales de las dos carpetas (puede ser Windows o macOS).
 
 Objetivo: crear skills genéricas para arrancar proyectos desde cero según el stack (por ejemplo FastAPI + React o NestJS + Next.js), a partir de las skills que ya tienen mis proyectos.
@@ -14,8 +15,6 @@ Proyectos:
 - codingTest: no tiene .claude
 
 Las skills están en <proyecto>/.claude/skills/ (backend-structure, frontend-structure, project-structure, auto-migrate, troubleshooting), además de CLAUDE.md, .claude/settings.json y .claude/hooks/.
-
-Notas extra del usuario (puede estar vacío): $ARGUMENTS
 
 FASE 1: análisis. No crees archivos todavía.
 1. Lista todos los archivos de cada .claude y CLAUDE.md, con su número de líneas.
@@ -40,3 +39,4 @@ FASE 2: crear las skills, después de mi OK.
 - Que los comandos sirvan en Windows y en macOS.
 - Valida con `claude plugin validate` y agrégalo al Makefile (target validate) y al README de claude-setup como los otros plugins.
 - Commit en main de claude-setup sin línea de co-author. No hagas push sin preguntarme.
+```

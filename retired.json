@@ -9,6 +9,6 @@
     "session-cleanup@claude-mods"
   ],
   "marketplaces": ["marco-mods", "cc-mods"],
-  "files": ["hooks/session-context.js"],
+  "files": ["hooks/session-context.js", "commands/project-kit-analysis.md"],
   "env": ["SESSION_CONTEXT"]
 }
