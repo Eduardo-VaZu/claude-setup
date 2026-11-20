@@ -475,3 +475,43 @@ interviewer-platform.
 
 Al terminar cada paso: `make config` para copiar la skill a `~/.claude/skills/`, agregar una línea al README
 (sección de skills) y commit en main sin co-author.
+
+## Prompt para implementarlo (Windows)
+
+Antes, en Windows:
+
+1. Clonar claude-setup y correr `make install` (sin `make`: `winget install ezwinports.make`).
+2. Clonar los proyectos (interviewer-platform, bmi-tracker, Take_Home) y copiar a mano `interview-starter`, que no
+   es repo git, todo dentro de una carpeta `Interviews`. Los remotos usan alias SSH de la Mac (`git@daniel:`): clonar
+   por HTTPS o crear los mismos alias en `~/.ssh/config`.
+3. Abrir Docker Desktop.
+4. Abrir Claude Code en `claude-setup` y agregar la carpeta `Interviews` a la sesión.
+
+Después, pegar:
+
+```text
+Estoy en Windows. La carpeta de trabajo es mi repo claude-setup, y agregué a la sesión la carpeta Interviews, donde están mis proyectos. Primero detecta las rutas reales de las dos carpetas.
+
+Objetivo: implementar la skill de usuario /project que describe docs/project-kit-plan.md de claude-setup. /project crea un proyecto completo para cualquier combinación de stacks (por ejemplo `/project react python` o `/project next nest`): estructura de backend/, frontend/ e infrastructure/; archivos de la raíz (docker-compose.yml, Makefile, .env.example, .env, .gitignore, README.md, CLAUDE.md, CI); y las skills propias del proyecto en .claude/skills/ (backend-structure, frontend-structure, migrations, docker, terraform), escritas solo para los stacks elegidos. Tiene que ser genérico: /project y core/ no saben nada de ningún lenguaje, y todo lo propio de un stack vive en su carpeta del catálogo (stacks/<tipo>/<stack>/ con stack.json, skills/ y template/).
+
+FASE 1: leer y confirmar. No crees archivos todavía.
+1. Lee completo docs/project-kit-plan.md.
+2. Lee las skills, CLAUDE.md, .claude/settings.json, .claude/hooks/, los Dockerfile, docker-compose.yml, Makefile y Terraform de cada proyecto de Interviews: interviewer-platform (FastAPI + React/Vite), interview-starter (NestJS + React/Vite), bmi-tracker (NestJS/Bun + React/Vite + Terraform) y Take_Home (.NET + Next.js). Son la fuente de las reglas y de los templates.
+3. Dime qué falta o qué contradice el plan comparado con los proyectos, y qué decisiones tengo que tomar antes de implementar. Espera mi OK.
+
+FASE 2: implementar el paso 1 del "Orden de trabajo" del plan, después de mi OK.
+- Crea config/skills/project/ con SKILL.md (frontmatter con disable-model-invocation: true y argument-hint), core/skills/, core/templates/ y stacks/ para fastapi, nestjs, react-vite, nextjs y aws-ecs. Construye dos stacks por tipo a la vez, para que nada propio de un lenguaje se cuele en core/ ni en SKILL.md.
+- Versiones: el número exacto sale del registro de cada paquete (npm view, PyPI JSON, NuGet, etiquetas de Docker Hub) mediante el versionCheck de cada stack.json. La forma de usar cada versión sale de context7 (resolve-library-id + query-docs, con las librerías de "docs" de cada stack.json). Los templates no llevan versiones fijas: /project las resuelve en cada ejecución. Usa context7 también mientras escribes los templates, para no usar APIs viejas.
+- Reglas del contenido: sin nombres de dominio de mis proyectos (usa Foo/foos), comandos que funcionen en Windows y macOS, sin rutas absolutas, sin escape hatches (ni any ni ts-ignore), y el .env nunca se imprime.
+- Toma de cada proyecto lo mejor y anótalo en el plan si algo cambia: la forma de interview-starter (project-structure) y Take_Home; FastAPI llevado a esa forma; Docker y compose con el servicio migrations one-shot; Terraform con la estructura de bmi-tracker.
+- Integra con claude-setup: comprueba que scripts/apply-config.js copie la skill con subcarpetas y que scripts/uninstall.js la borre; agrega una línea al README; corre make test.
+
+FASE 3: probar.
+- Corre `make config` y, en una carpeta temporal fuera de los repos, prueba las cuatro combinaciones: `/project react python demo1`, `/project react nest demo2`, `/project next python demo3` y `/project next nest demo4`. Si no puedes invocar /project desde esta sesión, sigue su SKILL.md paso a paso como si lo hubieras invocado.
+- Cada combinación tiene que pasar la verificación completa del plan: install, typecheck, lint, tests, make up, GET /health con 200, una migración generada vacía y make infra-validate. Lo que falle se corrige en el kit (core/, stacks/ o SKILL.md), no en el proyecto generado. Después vuelve a generarlo y a probarlo.
+- Al final dame una tabla con cada combinación y el resultado de cada paso, y borra las carpetas demo.
+
+Commits en main de claude-setup, sin línea de co-author, uno por fase o por stack terminado. No hagas push sin preguntarme.
+```
+
+En la fase 3, `make up` levanta 4 stacks seguidos en Docker y puede tardar varios minutos.
