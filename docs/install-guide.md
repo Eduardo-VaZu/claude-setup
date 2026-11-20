@@ -1,6 +1,19 @@
 # Installation guide
 
-Everything needed to set up the Claude Code environment with RTK, Ponytail and Caveman on **Windows**, **macOS** or **Linux**. There is one configuration for every system. The installers (`install.ps1` / `install.sh`) do these steps automatically; this guide explains what is needed and how to do it by hand.
+Everything needed to set up the Claude Code environment with RTK, Ponytail, Caveman and the mods in `plugins.txt` on **Windows**, **macOS** or **Linux**. There is one configuration for every system. The installers (`install.ps1` / `install.sh`) do these steps automatically; this guide explains what is needed and how to do it by hand.
+
+## Overview by category
+
+| Category | Pieces | Details |
+|---|---|---|
+| Base | fnm + Node.js LTS, Claude Code CLI, RTK, installers (`install.*`, `bootstrap.*`, `Makefile`) | [Requirements](#requirements), [Node versions with fnm](#node-versions-with-fnm) |
+| Token savings and answer style | Ponytail (less code), Caveman (shorter answers), `config/CLAUDE.md` (Spanish, brief, Bash so RTK filters) | [What each piece does](#what-each-piece-does) |
+| Security | `allow`/`deny` permissions, `blast-radius`, `secret-guard` | [Included global configuration](#included-global-configuration), [Security mods](#security-mods) |
+| Look | `catppuccin-desktop` (app), `catppuccin@claude-themes` (terminal), status line | [Catppuccin theme](#catppuccin-theme), [Customizing the status line](#customizing-the-status-line) |
+| Panes and UI | `session-files`, `visual-review` | [Files pane](#files-pane-pluginssession-files), [Visual review](#visual-review) |
+| Session hooks | `notify.js` (terminal CLI only), `backup-transcript.js`, `session-log.js` | [Notifications](#notifications), [Backup before compacting](#backup-before-compacting), [Session log](#session-log) |
+
+Retired on 2026-11-20 because they duplicated the desktop app or cost tokens on every prompt: `task-board`, `next-steps`, `progress-bar`, `replay-theater`, `topic-guard`, `session-cleanup` (with `session-info`) and the `session-context` hook. To remove them from a machine that still has them: `claude plugin uninstall <name>@<marketplace>`, delete `~/.claude/hooks/session-context.js`, and drop its `SessionStart` entry from `~/.claude/settings.json`.
 
 ## Requirements
 
@@ -92,12 +105,27 @@ claude plugin marketplace add JuliusBrussee/caveman
 claude plugin install caveman@caveman
 ```
 
-### 4. Config
+### 4. The other plugins
+Each line of `plugins.txt` is `<marketplace> <plugin@marketplace>`. Add each marketplace once, then install the plugin. From the repo folder:
+```bash
+claude plugin marketplace add matcra587/claude-themes
+claude plugin install catppuccin@claude-themes
+claude plugin marketplace add cskwork/claude-code-mods
+claude plugin install blast-radius@claude-code-mods
+claude plugin marketplace add dougcunha/claude-mods
+claude plugin install visual-review@claude-mods
+claude plugin marketplace add "$PWD"
+claude plugin install catppuccin-desktop@claude-setup
+claude plugin install session-files@claude-setup
+claude plugin install secret-guard@claude-setup
+```
+
+### 5. Config
 ```bash
 node scripts/apply-config.js
 ```
 
-### 5. Restart
+### 6. Restart
 Close and reopen Claude (the app or the CLI) so the hooks load.
 
 ## What each piece does
@@ -162,7 +190,7 @@ Turns are your messages; edits count the times Claude created or edited files; t
 | `SESSION_LOG` | `1` | `0` turns the log off |
 | `SESSION_LOG_TOPIC` | `1` | `0` leaves the topic out of the log |
 
-## UI mods
+## Mods
 
 They need Claude Code 2.1.319 or later. They show in the CLI and the desktop app, not in cloud sessions.
 
@@ -189,6 +217,17 @@ package.json  👁
 2 read · 1 edited · 1 new
 ```
 👁 read · ✏️ N edited N times · ✨ created in the session. Paths are relative to the session folder. Only calls that succeeded count. It opens by itself with the first file; if you close it, `/files` reopens it.
+
+### Security mods
+
+| Mod | Source | What it does |
+|---|---|---|
+| `blast-radius` | [cskwork/claude-code-mods](https://github.com/cskwork/claude-code-mods) | Before a risky Bash command (`rm -r`, `git clean`, `git checkout -- .`, `git branch -D`, `git stash drop`, `kubectl delete`, SQL wipes, migrations) it shows a dry run of what it would touch and asks **Proceed** or **Cancel**. Deletes inside the system temp folder or `.scratch`/`tmp`/`.tmp` folders run unasked. The `deny` rules still block `git push --force` and `git reset --hard` first |
+| `secret-guard` | Vendored from [hamzafer/claude-code-mods](https://github.com/hamzafer/claude-code-mods) (MIT) into `plugins/secret-guard` | Replaces API keys in tool output with a label before Claude reads them, and asks before a write, `git commit` or `git push` adds one. Uses `gitleaks` too when installed; nothing leaves the machine. `/secret-guard` shows the scanner in use and what it hid |
+
+### Visual review
+
+From [dougcunha/claude-mods](https://github.com/dougcunha/claude-mods). `/visual-review` draws the design of the branch's changes against a base branch as a diagram in the browser: classes and modules with their relations, size and quality notes, and database tables. Comment on the diagram and send the review back to the session. It runs a local server and starts one Sonnet subagent per run, so it costs tokens only when you use it.
 
 ### Developing the mods
 
@@ -246,6 +285,8 @@ Plugins update themselves from their repos. Review the changes before moving to 
 | Turn off Caveman | "stop caveman" or "normal mode" |
 | Caveman stats | `/caveman-stats` |
 | Reopen the files pane | `/files` |
+| Diagram of the branch's design | `/visual-review` |
+| See what secret-guard hid | `/secret-guard` |
 | Switch theme | `/theme` |
 
 ## Uninstall
