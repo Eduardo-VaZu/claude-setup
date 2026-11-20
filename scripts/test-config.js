@@ -7,7 +7,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 
 const REPO = path.resolve(__dirname, '..');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-setup-test-'));
@@ -37,7 +37,13 @@ try {
   fs.writeFileSync(sp, JSON.stringify(mine));
   fs.writeFileSync(path.join(dir, 'CLAUDE.md'), `${fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8')}\n# Mine\n`);
   const missing = path.join(dir, 'no-such-cli');
-  run('scripts/uninstall.js', { CLAUDE: missing, RTK: missing });
+  const uninstall = (...args) => spawnSync(process.execPath, [path.join(REPO, 'scripts/uninstall.js'), ...args], {
+    env: { ...process.env, CLAUDE_CONFIG_DIR: dir, CLAUDE: missing, RTK: missing }, input: '', encoding: 'utf8',
+  });
+  const before = fs.readFileSync(sp, 'utf8');
+  assert.strictEqual(uninstall().status, 1, 'without a terminal or --yes it refuses');
+  assert.strictEqual(fs.readFileSync(sp, 'utf8'), before, 'and changes nothing');
+  assert.strictEqual(uninstall('--yes').status, 0, 'with --yes it runs');
   const left = JSON.parse(fs.readFileSync(sp, 'utf8'));
   assert.deepStrictEqual(left.env, { MY_VAR: '1' }, 'only our env keys go');
   assert.deepStrictEqual(left.permissions, { allow: ['Bash(make:*)'] }, 'only our permission rules go');
@@ -46,6 +52,16 @@ try {
   assert.strictEqual(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), '# Mine\n', 'the managed block goes, the user lines stay');
   assert.ok(!fs.existsSync(path.join(dir, 'hooks')), 'copied hooks go');
   run('scripts/apply-config.js');
+
+  // 1c. retire.js removes the retired env key and file, and leaves the rest.
+  const cur = JSON.parse(fs.readFileSync(sp, 'utf8'));
+  cur.env.SESSION_CONTEXT = '1';
+  fs.writeFileSync(sp, JSON.stringify(cur));
+  fs.writeFileSync(path.join(dir, 'hooks', 'session-context.js'), '');
+  run('scripts/retire.js', { CLAUDE: missing });
+  assert.ok(!('SESSION_CONTEXT' in JSON.parse(fs.readFileSync(sp, 'utf8')).env), 'retired env key goes');
+  assert.ok('MY_VAR' in JSON.parse(fs.readFileSync(sp, 'utf8')).env, 'other env keys stay');
+  assert.ok(!fs.existsSync(path.join(dir, 'hooks', 'session-context.js')), 'retired file goes');
 
   // 2. The same session ending twice (closed, then resumed and closed) logs one row;
   //    another session adds its own.

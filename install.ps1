@@ -179,6 +179,15 @@ if (Has 'node') {
     $Summary.Add('Config : pending Node')
 }
 
+# 5. Retired pieces ---------------------------------------------------------
+Step 'Retired pieces (retired.json)'
+if (Has 'node') {
+    $nodeArgs = @((Join-Path $Repo 'scripts\retire.js'))
+    if ($DryRun) { $nodeArgs += '--dry-run' }
+    & node @nodeArgs
+    if ($LASTEXITCODE -ne 0) { $Summary.Add('Retired : check the messages above') }
+}
+
 # Summary -------------------------------------------------------------------
 Step 'Summary'
 $Summary | ForEach-Object { Write-Host "  $_" }

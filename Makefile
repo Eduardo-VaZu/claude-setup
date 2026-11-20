@@ -28,7 +28,7 @@ help:
 	$(info   make test          run the mod tests)
 	$(info   make notify-test   send the two test notifications)
 	$(info   make update        git pull, then install)
-	$(info   make uninstall     remove every plugin, RTK's hook and our config: a clean Claude)
+	$(info   make uninstall     remove every plugin, RTK's hook and our config: a clean Claude (asks first))
 	$(info   make uninstall-dry show what uninstall would remove, change nothing)
 	@exit 0
 

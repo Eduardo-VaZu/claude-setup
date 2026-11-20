@@ -181,6 +181,13 @@ else
   SUMMARY+=('Config : pending Node')
 fi
 
+# 5. Retired pieces ---------------------------------------------------------
+step 'Retired pieces (retired.json)'
+if has node; then
+  args=("$REPO/scripts/retire.js"); [[ $DRY == 1 ]] && args+=(--dry-run)
+  node "${args[@]}" || SUMMARY+=('Retired : check the messages above')
+fi
+
 # Summary -------------------------------------------------------------------
 step 'Summary'
 for line in "${SUMMARY[@]}"; do echo "  $line"; done

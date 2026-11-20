@@ -6,7 +6,7 @@
 //   - from CLAUDE.md: the managed block (file removed if nothing else is left)
 //   - the files config/ copied (hooks, styles, skills, agents, commands)
 // Keeps your data (backups/, logs/, sessions) and the binaries (claude, rtk, fnm, node).
-// Usage: node scripts/uninstall.js [--dry-run]   (env CLAUDE / RTK: paths to the claude and rtk CLIs)
+// Usage: node scripts/uninstall.js [--dry-run] [--yes]   (asks before removing anything unless --yes)   (env CLAUDE / RTK: paths to the claude and rtk CLIs)
 
 'use strict';
 const fs = require('fs');
@@ -15,6 +15,7 @@ const os = require('os');
 const { execFileSync } = require('child_process');
 
 const DRY = process.argv.includes('--dry-run');
+const YES = process.argv.includes('--yes');
 const REPO = path.resolve(__dirname, '..');
 const SRC = path.join(REPO, 'config');
 const DEST = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
@@ -22,8 +23,8 @@ const CLAUDE = process.env.CLAUDE || 'claude';
 const RTK = process.env.RTK || 'rtk';
 const BLOCK_START = '<!-- claude-setup:start -->';
 const BLOCK_END = '<!-- claude-setup:end -->';
-// Hooks claude-setup shipped before and no longer copies, so apply-config cannot list them.
-const RETIRED_FILES = ['hooks/session-context.js'];
+// Files claude-setup shipped before and no longer copies, so config/ cannot list them.
+const RETIRED_FILES = JSON.parse(fs.readFileSync(path.join(REPO, 'retired.json'), 'utf8')).files;
 
 const log = (msg) => console.log((DRY ? '[dry-run] ' : '') + msg);
 const read = (p) => fs.readFileSync(p, 'utf8').replace(/^﻿/, '');
@@ -146,6 +147,24 @@ function removeCopiedFiles() {
   }
 }
 
+function confirmed() {
+  if (DRY || YES) return true;
+  if (!process.stdin.isTTY) {
+    console.error('uninstall: no terminal to ask in. Run `make uninstall-dry` to see the plan, then pass --yes.');
+    return false;
+  }
+  process.stdout.write(`This removes EVERY user-scope plugin and marketplace, RTK's hook and claude-setup's config from ${DEST}.\n`
+    + 'Run `make uninstall-dry` first to see the list. Type yes to go on: ');
+  const buf = Buffer.alloc(256);
+  let n = 0;
+  try { n = fs.readSync(0, buf, 0, buf.length, null); } catch { /* closed stdin: treat as no */ }
+  return buf.toString('utf8', 0, n).trim().toLowerCase() === 'yes';
+}
+
+if (!confirmed()) {
+  console.log('uninstall: cancelled, nothing changed.');
+  process.exit(DRY || YES || process.stdin.isTTY ? 0 : 1);
+}
 log(`Claude config dir: ${DEST}`);
 removePlugins();
 removeRtk();

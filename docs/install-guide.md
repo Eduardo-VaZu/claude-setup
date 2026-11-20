@@ -13,7 +13,7 @@ Everything needed to set up the Claude Code environment with RTK, Ponytail, Cave
 | Panes and UI | `session-files`, `visual-review` | [Files pane](#files-pane-pluginssession-files), [Visual review](#visual-review) |
 | Session hooks | `notify.js` (terminal CLI only), `backup-transcript.js`, `session-log.js` | [Notifications](#notifications), [Backup before compacting](#backup-before-compacting), [Session log](#session-log) |
 
-Retired on 2026-11-20 because they duplicated the desktop app or cost tokens on every prompt: `task-board`, `next-steps`, `progress-bar`, `replay-theater`, `topic-guard`, `session-cleanup` (with `session-info`) and the `session-context` hook. To remove them from a machine that still has them: `claude plugin uninstall <name>@<marketplace>`, delete `~/.claude/hooks/session-context.js`, and drop its `SessionStart` entry from `~/.claude/settings.json`.
+Retired on 2026-11-20 because they duplicated the desktop app or cost tokens on every prompt: `task-board`, `next-steps`, `progress-bar`, `replay-theater`, `topic-guard`, `session-cleanup` (with `session-info`) and the `session-context` hook. They are listed in `retired.json`, and `make install` removes them from a machine that still has them (plugins, their marketplaces, `hooks/session-context.js` and the `SESSION_CONTEXT` env key).
 
 ## Requirements
 
@@ -265,7 +265,7 @@ Edit `config/hooks/statusline.config.json` before installing (or `~/.claude/hook
 
 Reinstalling overwrites the file in `~/.claude` with the repo's: keep your changes in the repo.
 
-## Security review (2026-11-18)
+## Security review (2026-11-18; mods 2026-11-20)
 
 | Repo | Version | Commit | Network |
 |---|---|---|---|
@@ -273,8 +273,11 @@ Reinstalling overwrites the file in `~/.claude` with the repo's: keep your chang
 | DietrichGebert/ponytail | 5.3.3 | `96608e0` | None, unless `webhookUrl` is set |
 | JuliusBrussee/caveman | 4.1.0 | `a192894` | None in the hooks |
 | matcra587/claude-themes | — | `8c3b74f` | None (JSON color files only) |
+| cskwork/claude-code-mods (blast-radius) | 0.4.0 | `fc068c2` | None. Runs only `realpath`, `git rev-parse` and its own dry-run checks, with a 5 s timeout |
+| dougcunha/claude-mods (visual-review) | 0.3.0 | `78689f0` | Local only: an HTTP server bound to `127.0.0.1` on a free port. It refuses other `Host` headers and needs a per-run token. Its one Sonnet subagent goes through Claude Code |
+| hamzafer/claude-code-mods (secret-guard, vendored) | 0.1.3 | pinned in this repo since `6761847` | None. Runs local `git` and `gitleaks` when installed |
 
-Plugins update themselves from their repos. Review the changes before moving to major versions.
+Plugins update themselves from their repos. Review the changes before moving to major versions. Vendored mods (in `plugins/`) change only when this repo does.
 
 ## Day to day
 
@@ -295,6 +298,6 @@ Plugins update themselves from their repos. Review the changes before moving to 
 make uninstall-dry   # see what it would remove
 make uninstall       # clean Claude
 ```
-It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md` and deletes the files `config/` copied. It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. Without `make`: `node scripts/uninstall.js [--dry-run]`.
+It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md` and deletes the files `config/` copied. It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. It asks you to type `yes` first. Without `make`: `node scripts/uninstall.js [--dry-run] [--yes]`.
 
 To also remove the RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).

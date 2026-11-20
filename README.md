@@ -50,7 +50,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 | Backup before compacting | Saves the full conversation (`.jsonl` and a readable `.md`) to `~/.claude/backups/`, last 20 |
 | Session log | One row per session in `~/.claude/logs/YYYY-MM.md`: date, folder, duration, turns, edits and topic |
 
-Retired on 2026-11-20 because they duplicated the desktop app or cost tokens on every prompt: `task-board`, `next-steps`, `progress-bar`, `replay-theater`, `topic-guard`, `session-cleanup` (with `session-info`) and the `session-context` hook.
+Retired on 2026-11-20 because they duplicated the desktop app or cost tokens on every prompt: `task-board`, `next-steps`, `progress-bar`, `replay-theater`, `topic-guard`, `session-cleanup` (with `session-info`) and the `session-context` hook. `make install` removes them from machines that still have them (listed in `retired.json`).
 
 It is a **one-time bootstrap per machine** for Claude Code's global configuration, not for specific projects.
 
@@ -136,6 +136,7 @@ It can be run repeatedly: it skips what is already installed and only applies ch
 - **`hooks/`, `output-styles/`, `skills/`, `agents/`, `commands/`**: copied file by file to `~/.claude`.
 - **`{{NODE}}`** in `settings.json` is replaced with the absolute path of fnm's default Node, so the hooks don't depend on PATH.
 - **`{{CLAUDE_DIR}}`** in `settings.json` is replaced with each machine's absolute `~/.claude` path, so the status line and hook commands work the same on every system.
+- **Retired pieces**: whatever `retired.json` lists is uninstalled or deleted (plugins, marketplaces, copied files, env keys).
 - To change permissions or the notification delay, edit `config/settings.json` before running.
 
 Config only, installing nothing:
@@ -149,7 +150,7 @@ node scripts/apply-config.js --dry-run
 - Ponytail: leave its `webhookUrl` empty, so nothing leaves your machine.
 - **Don't put secrets** (API keys, tokens) in this repo, and keep it **private**.
 
-## Reviewed versions (2026-11-18)
+## Reviewed versions (2026-11-18; mods 2026-11-20)
 
 | Repo | Version | Commit |
 |---|---|---|
@@ -157,8 +158,11 @@ node scripts/apply-config.js --dry-run
 | DietrichGebert/ponytail | 5.3.3 | `96608e0` |
 | JuliusBrussee/caveman | 4.1.0 | `a192894` |
 | matcra587/claude-themes | — | `8c3b74f` |
+| cskwork/claude-code-mods (blast-radius) | 0.4.0 | `fc068c2` |
+| dougcunha/claude-mods (visual-review) | 0.3.0 | `78689f0` |
+| hamzafer/claude-code-mods (secret-guard, vendored) | 0.1.3 | pinned in this repo since `6761847` |
 
-Plugins update themselves from their repos. Review the changes before moving to major versions.
+Plugins update themselves from their repos. Review the changes before moving to major versions. Vendored mods (in `plugins/`) change only when this repo does.
 
 ## Uninstall
 
@@ -166,6 +170,6 @@ Plugins update themselves from their repos. Review the changes before moving to 
 make uninstall-dry   # see what it would remove
 make uninstall       # clean Claude
 ```
-It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md` and deletes the files `config/` copied. It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. Without `make`: `node scripts/uninstall.js [--dry-run]`.
+It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md` and deletes the files `config/` copied. It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. It asks you to type `yes` first. Without `make`: `node scripts/uninstall.js [--dry-run] [--yes]`.
 
 To also remove the RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).

@@ -1,0 +1,14 @@
+{
+  "_comment": "Pieces claude-setup installed before and no longer ships. scripts/retire.js removes them on install; scripts/uninstall.js also deletes the files.",
+  "plugins": [
+    "task-board@marco-mods",
+    "next-steps@claude-setup",
+    "progress-bar@cc-mods",
+    "replay-theater@claude-setup",
+    "topic-guard@claude-mods",
+    "session-cleanup@claude-mods"
+  ],
+  "marketplaces": ["marco-mods", "cc-mods"],
+  "files": ["hooks/session-context.js"],
+  "env": ["SESSION_CONTEXT"]
+}
