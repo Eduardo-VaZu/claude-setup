@@ -51,6 +51,7 @@ try {
   assert.deepStrictEqual(left.permissions, { allow: ['Bash(make:*)'] }, 'only our permission rules go');
   assert.deepStrictEqual(left.hooks, { PreToolUse: [other] }, 'only our hooks go');
   assert.ok(!left.statusLine, 'our status line goes');
+  assert.ok(!('attribution' in left), 'our attribution setting goes');
   assert.strictEqual(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), '# Mine\n', 'the managed block goes, the user lines stay');
   assert.ok(!fs.existsSync(path.join(dir, 'hooks')), 'copied hooks go');
   assert.ok(!fs.existsSync(path.join(dir, '.caveman-active')) && !fs.existsSync(path.join(dir, 'xdg', 'ponytail')), 'plugin state goes');

@@ -114,6 +114,7 @@ function cleanSettings() {
     }
     if (Object.keys(current.permissions).length === 0) delete current.permissions;
   }
+  if (JSON.stringify(current.attribution) === JSON.stringify(wanted.attribution)) delete current.attribution;
   if (current.$schema === wanted.$schema && Object.keys(current).length === 1) delete current.$schema;
 
   if (JSON.stringify(current) === before) { log('settings.json: nothing of ours left'); return; }
