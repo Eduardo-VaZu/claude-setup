@@ -6,6 +6,7 @@
 //   - from CLAUDE.md: the managed block (file removed if nothing else is left)
 //   - the files config/ copied (hooks, styles, skills, agents, commands)
 //   - caveman's and ponytail's state (.caveman-*, .ponytail-active, ponytail-modes, ~/.config/ponytail)
+//   - the MCP servers mcp-servers.json lists (`claude mcp remove --scope user`)
 // Keeps your data (backups/, logs/, sessions) and the binaries (claude, rtk, fnm, node).
 // Usage: node scripts/uninstall.js [--dry-run] [--yes]   (asks before removing anything unless --yes)   (env CLAUDE / RTK: paths to the claude and rtk CLIs)
 
@@ -47,6 +48,15 @@ function removePlugins() {
   act('plugin: prune leftover dependencies', CLAUDE, ['plugin', 'prune']);
   const markets = JSON.parse(sh(CLAUDE, ['plugin', 'marketplace', 'list', '--json'], { quiet: true }) || '[]');
   for (const m of markets) act(`marketplace: remove ${m.name}`, CLAUDE, ['plugin', 'marketplace', 'remove', m.name]);
+}
+
+// Only ours: MCP servers you added yourself stay.
+function removeMcp() {
+  const installed = sh(CLAUDE, ['mcp', 'list'], { quiet: true });
+  if (installed === null) { console.error(`mcp: \`${CLAUDE}\` not found, skipped (pass CLAUDE=/path/to/claude)`); return; }
+  for (const [name] of require('./apply-mcp').servers()) {
+    if (installed.includes(`${name}:`)) act(`mcp: remove ${name}`, CLAUDE, ['mcp', 'remove', '--scope', 'user', name]);
+  }
 }
 
 // State the token-reducer plugins leave behind; uninstalling them does not remove it.
@@ -157,7 +167,7 @@ function confirmed() {
     console.error('uninstall: no terminal to ask in. Run `make uninstall-dry` to see the plan, then pass --yes.');
     return false;
   }
-  process.stdout.write(`This removes EVERY user-scope plugin and marketplace, RTK's hook and claude-setup's config from ${DEST}.\n`
+  process.stdout.write(`This removes EVERY user-scope plugin and marketplace, our MCP servers, RTK's hook and claude-setup's config from ${DEST}.\n`
     + 'Run `make uninstall-dry` first to see the list. Type yes to go on: ');
   const buf = Buffer.alloc(256);
   let n = 0;
@@ -171,6 +181,7 @@ if (!confirmed()) {
 }
 log(`Claude config dir: ${DEST}`);
 removePlugins();
+removeMcp();
 removePluginState();
 removeRtk();
 cleanSettings();

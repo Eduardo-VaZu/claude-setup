@@ -181,7 +181,18 @@ else
   SUMMARY+=('Config : pending Node')
 fi
 
-# 5. Retired pieces ---------------------------------------------------------
+# 5. MCP servers ------------------------------------------------------------
+step 'MCP servers (mcp-servers.json)'
+if has node && { has claude || [[ $DRY == 1 ]]; }; then
+  args=("$REPO/scripts/apply-mcp.js"); [[ $DRY == 1 ]] && args+=(--dry-run)
+  if node "${args[@]}"; then SUMMARY+=("MCP servers : $([[ $DRY == 1 ]] && echo 'would apply' || echo applied)")
+  else SUMMARY+=('MCP servers : check the messages above'); fi
+else
+  echo '  WARNING: node or claude not available, MCP servers skipped. Open a new terminal and run again.' >&2
+  SUMMARY+=('MCP servers : skipped')
+fi
+
+# 6. Retired pieces ---------------------------------------------------------
 step 'Retired pieces (retired.json)'
 if has node; then
   args=("$REPO/scripts/retire.js"); [[ $DRY == 1 ]] && args+=(--dry-run)
@@ -191,5 +202,5 @@ fi
 # Summary -------------------------------------------------------------------
 step 'Summary'
 for line in "${SUMMARY[@]}"; do echo "  $line"; done
-[[ $DRY == 0 ]] && printf '\n\033[32mRestart Claude (app or CLI) to load hooks and plugins.\033[0m\n'
+[[ $DRY == 0 ]] && printf '\n\033[32mRestart Claude (app or CLI) to load hooks, plugins and MCP servers.\033[0m\n'
 exit 0

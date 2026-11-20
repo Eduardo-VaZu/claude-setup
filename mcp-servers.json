@@ -1,0 +1,11 @@
+{
+  "_comment": "MCP servers installed at user scope by scripts/apply-mcp.js (repo values win; edit, then make install). Pin npm versions: a bare @latest pulls whatever is published next.",
+  "context7": {
+    "type": "http",
+    "url": "https://mcp.context7.com/mcp"
+  },
+  "chrome-devtools": {
+    "command": "npx",
+    "args": ["-y", "chrome-devtools-mcp@1.13.0", "--isolated", "--no-usage-statistics", "--no-performance-crux"]
+  }
+}

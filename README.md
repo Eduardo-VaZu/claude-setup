@@ -17,6 +17,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 
 | Piece | Purpose |
 |---|---|
+| MCP servers from `mcp-servers.json` | [Context7](https://github.com/upstash/context7) (current library docs, remote, no API key; `config/CLAUDE.md` tells Claude to use it) and [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) (console, network and performance traces in Chrome; pinned version, throwaway profile, Google usage stats and CrUX off). Installed at user scope |
 | Plugins from `plugins.txt` | By default [Ponytail](https://github.com/DietrichGebert/ponytail) (less code) and [Caveman](https://github.com/JuliusBrussee/caveman) (shorter answers). `config/CLAUDE.md` adds the rules: answer in Spanish, be brief, use Bash so RTK filters the output |
 
 ### Security
@@ -148,6 +149,7 @@ It can be run repeatedly: it skips what is already installed and only applies ch
 - **`hooks/`, `output-styles/`, `skills/`, `agents/`, `commands/`**: copied file by file to `~/.claude`.
 - **`{{NODE}}`** in `settings.json` is replaced with the absolute path of fnm's default Node, so the hooks don't depend on PATH.
 - **`{{CLAUDE_DIR}}`** in `settings.json` is replaced with each machine's absolute `~/.claude` path, so the status line and hook commands work the same on every system.
+- **MCP servers**: each one in `mcp-servers.json` is removed and added again at user scope (`claude mcp add --scope user`), so a changed version or flag is picked up. Repo values win over a server you added with the same name.
 - **Retired pieces**: whatever `retired.json` lists is uninstalled or deleted (plugins, marketplaces, copied files, env keys).
 - To change permissions or the notification delay, edit `config/settings.json` before running.
 
@@ -160,6 +162,7 @@ node scripts/apply-config.js --dry-run
 
 - RTK is configured with `--auto-patch`, which **never** enables its API proxy or "delegate reads". Telemetry stays off (`RTK_TELEMETRY_DISABLED=1`).
 - Ponytail: leave its `webhookUrl` empty, so nothing leaves your machine.
+- MCP servers: npm ones are pinned to a reviewed version (a bare `@latest` pulls whatever is published next). Chrome DevTools MCP lets Claude read and change everything in the Chrome it opens, so `--isolated` gives it a fresh profile with none of your sign-ins.
 - **Don't put secrets** (API keys, tokens) in this repo, and keep it **private**.
 
 ## Reviewed versions (2026-11-18; mods 2026-11-20)
@@ -173,6 +176,8 @@ node scripts/apply-config.js --dry-run
 | cskwork/claude-code-mods (blast-radius) | 0.4.0 | `fc068c2` |
 | dougcunha/claude-mods (visual-review) | 0.3.0 | `78689f0` |
 | hamzafer/claude-code-mods (secret-guard, vendored) | 0.1.3 | pinned in this repo since `6761847` |
+| ChromeDevTools/chrome-devtools-mcp | 1.13.0 (npm) | pinned in `mcp-servers.json` |
+| upstash/context7 | remote server | `https://mcp.context7.com/mcp` |
 
 Plugins update themselves from their repos. Review the changes before moving to major versions. Vendored mods (in `plugins/`) change only when this repo does.
 
@@ -182,6 +187,6 @@ Plugins update themselves from their repos. Review the changes before moving to 
 make uninstall-dry   # see what it would remove
 make uninstall       # clean Claude
 ```
-It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md`, deletes the files `config/` copied, and deletes caveman's and ponytail's state (`.caveman-*`, `.ponytail-active`, `ponytail-modes`, `~/.config/ponytail`). It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. It asks you to type `yes` first. Without `make`: `node scripts/uninstall.js [--dry-run] [--yes]`.
+It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes the MCP servers `mcp-servers.json` lists, removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md`, deletes the files `config/` copied, and deletes caveman's and ponytail's state (`.caveman-*`, `.ponytail-active`, `ponytail-modes`, `~/.config/ponytail`). It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. It asks you to type `yes` first. Without `make`: `node scripts/uninstall.js [--dry-run] [--yes]`.
 
 To also remove the RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).

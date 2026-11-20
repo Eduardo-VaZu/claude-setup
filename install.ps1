@@ -179,7 +179,20 @@ if (Has 'node') {
     $Summary.Add('Config : pending Node')
 }
 
-# 5. Retired pieces ---------------------------------------------------------
+# 5. MCP servers ------------------------------------------------------------
+Step 'MCP servers (mcp-servers.json)'
+if ((Has 'node') -and ((Has 'claude') -or $DryRun)) {
+    $nodeArgs = @((Join-Path $Repo 'scripts\apply-mcp.js'))
+    if ($DryRun) { $nodeArgs += '--dry-run' }
+    & node @nodeArgs
+    if ($LASTEXITCODE -eq 0) { $Summary.Add('MCP servers : ' + $(if ($DryRun) { 'would apply' } else { 'applied' })) }
+    else { $Summary.Add('MCP servers : check the messages above') }
+} else {
+    Write-Warning 'node or claude not available, MCP servers skipped. Open a new terminal and run again.'
+    $Summary.Add('MCP servers : skipped')
+}
+
+# 6. Retired pieces ---------------------------------------------------------
 Step 'Retired pieces (retired.json)'
 if (Has 'node') {
     $nodeArgs = @((Join-Path $Repo 'scripts\retire.js'))
@@ -191,4 +204,4 @@ if (Has 'node') {
 # Summary -------------------------------------------------------------------
 Step 'Summary'
 $Summary | ForEach-Object { Write-Host "  $_" }
-if (-not $DryRun) { Write-Host "`nRestart Claude (app or CLI) to load hooks and plugins." -ForegroundColor Green }
+if (-not $DryRun) { Write-Host "`nRestart Claude (app or CLI) to load hooks, plugins and MCP servers." -ForegroundColor Green }

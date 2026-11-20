@@ -8,6 +8,7 @@ Everything needed to set up the Claude Code environment with RTK, Ponytail, Cave
 |---|---|---|
 | Base | fnm + Node.js LTS, Claude Code CLI, RTK, installers (`install.*`, `bootstrap.*`, `Makefile`) | [Requirements](#requirements), [Node versions with fnm](#node-versions-with-fnm) |
 | Token savings and answer style | Ponytail (less code), Caveman (shorter answers), `config/CLAUDE.md` (Spanish, brief, Bash so RTK filters) | [What each piece does](#what-each-piece-does) |
+| MCP servers | Context7 (library docs), Chrome DevTools MCP (browser debugging), from `mcp-servers.json` | [MCP servers](#5-mcp-servers) |
 | Security | `allow`/`deny` permissions, `blast-radius`, `secret-guard` | [Included global configuration](#included-global-configuration), [Security mods](#security-mods) |
 | Look | `catppuccin-desktop` (app), `catppuccin@claude-themes` (terminal), status line | [Catppuccin theme](#catppuccin-theme), [Customizing the status line](#customizing-the-status-line) |
 | Panes and UI | `session-files`, `visual-review` | [Files pane](#files-pane-pluginssession-files), [Visual review](#visual-review) |
@@ -120,12 +121,20 @@ claude plugin install session-files@claude-setup
 claude plugin install secret-guard@claude-setup
 ```
 
-### 5. Config
+### 5. MCP servers
+`mcp-servers.json` lists them. By hand:
+```bash
+claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp
+claude mcp add --scope user chrome-devtools -- npx -y chrome-devtools-mcp@1.13.0 --isolated --no-usage-statistics --no-performance-crux
+```
+On Windows, start the second command with `cmd /c npx` instead of `npx`. Or run `node scripts/apply-mcp.js`, which does both. Check them with `claude mcp list`.
+
+### 6. Config
 ```bash
 node scripts/apply-config.js
 ```
 
-### 6. Restart
+### 7. Restart
 Close and reopen Claude (the app or the CLI) so the hooks load.
 
 ## What each piece does
@@ -298,6 +307,6 @@ Plugins update themselves from their repos. Review the changes before moving to 
 make uninstall-dry   # see what it would remove
 make uninstall       # clean Claude
 ```
-It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md`, deletes the files `config/` copied, and deletes caveman's and ponytail's state (`.caveman-*`, `.ponytail-active`, `ponytail-modes`, `~/.config/ponytail`). It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. It asks you to type `yes` first. Without `make`: `node scripts/uninstall.js [--dry-run] [--yes]`.
+It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes the MCP servers `mcp-servers.json` lists, removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md`, deletes the files `config/` copied, and deletes caveman's and ponytail's state (`.caveman-*`, `.ponytail-active`, `ponytail-modes`, `~/.config/ponytail`). It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. It asks you to type `yes` first. Without `make`: `node scripts/uninstall.js [--dry-run] [--yes]`.
 
 To also remove the RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).

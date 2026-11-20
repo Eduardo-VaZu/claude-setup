@@ -73,6 +73,14 @@ try {
   for (let i = 0; i < lib.KEEP_BACKUPS + 3; i++) lib.backup(f);
   assert.strictEqual(fs.readdirSync(dir).filter((n) => n.startsWith('keep.txt.bak-')).length, lib.KEEP_BACKUPS, 'old backups pruned');
 
+  // 1d2. Each MCP server in mcp-servers.json turns into a user-scope `claude mcp add`.
+  const mcp = require('./apply-mcp');
+  for (const [name, s] of mcp.servers()) {
+    const args = mcp.addArgs(name, s);
+    assert.deepStrictEqual(args.slice(0, 4), ['mcp', 'add', '--scope', 'user'], `${name}: user scope`);
+    assert.ok(s.url ? args.at(-1) === s.url : args.includes('--') && args.at(-1) === s.args.at(-1), `${name}: url or command passed`);
+  }
+
   // 1e. notify.js stays silent in the desktop app: it exits before even stamping the turn.
   const tmp = fs.mkdtempSync(path.join(dir, 'tmp-'));
   const stamp = path.join(tmp, 'claude-notify-n1.txt');
