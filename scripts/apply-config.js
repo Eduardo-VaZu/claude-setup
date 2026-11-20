@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const lib = require('./lib');
 
 const DRY = process.argv.includes('--dry-run');
 const REPO = path.resolve(__dirname, '..');
@@ -26,11 +27,7 @@ function write(p, content) {
   fs.writeFileSync(p, content, 'utf8');
 }
 
-function backup(p) {
-  if (DRY || !fs.existsSync(p)) return;
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  fs.copyFileSync(p, `${p}.bak-${stamp}`);
-}
+const backup = (p) => lib.backup(p, DRY);
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 

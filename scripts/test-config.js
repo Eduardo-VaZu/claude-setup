@@ -38,8 +38,10 @@ try {
   fs.writeFileSync(path.join(dir, 'CLAUDE.md'), `${fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8')}\n# Mine\n`);
   const missing = path.join(dir, 'no-such-cli');
   const uninstall = (...args) => spawnSync(process.execPath, [path.join(REPO, 'scripts/uninstall.js'), ...args], {
-    env: { ...process.env, CLAUDE_CONFIG_DIR: dir, CLAUDE: missing, RTK: missing }, input: '', encoding: 'utf8',
+    env: { ...process.env, CLAUDE_CONFIG_DIR: dir, CLAUDE: missing, RTK: missing, XDG_CONFIG_HOME: path.join(dir, 'xdg') }, input: '', encoding: 'utf8',
   });
+  fs.writeFileSync(path.join(dir, '.caveman-active'), 'full');
+  fs.mkdirSync(path.join(dir, 'xdg', 'ponytail', 'band'), { recursive: true });
   const before = fs.readFileSync(sp, 'utf8');
   assert.strictEqual(uninstall().status, 1, 'without a terminal or --yes it refuses');
   assert.strictEqual(fs.readFileSync(sp, 'utf8'), before, 'and changes nothing');
@@ -51,6 +53,7 @@ try {
   assert.ok(!left.statusLine, 'our status line goes');
   assert.strictEqual(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), '# Mine\n', 'the managed block goes, the user lines stay');
   assert.ok(!fs.existsSync(path.join(dir, 'hooks')), 'copied hooks go');
+  assert.ok(!fs.existsSync(path.join(dir, '.caveman-active')) && !fs.existsSync(path.join(dir, 'xdg', 'ponytail')), 'plugin state goes');
   run('scripts/apply-config.js');
 
   // 1c. retire.js removes the retired env key and file, and leaves the rest.
@@ -62,6 +65,24 @@ try {
   assert.ok(!('SESSION_CONTEXT' in JSON.parse(fs.readFileSync(sp, 'utf8')).env), 'retired env key goes');
   assert.ok('MY_VAR' in JSON.parse(fs.readFileSync(sp, 'utf8')).env, 'other env keys stay');
   assert.ok(!fs.existsSync(path.join(dir, 'hooks', 'session-context.js')), 'retired file goes');
+
+  // 1d. Backups keep only the newest few copies.
+  const lib = require('./lib');
+  const f = path.join(dir, 'keep.txt');
+  fs.writeFileSync(f, 'x');
+  for (let i = 0; i < lib.KEEP_BACKUPS + 3; i++) lib.backup(f);
+  assert.strictEqual(fs.readdirSync(dir).filter((n) => n.startsWith('keep.txt.bak-')).length, lib.KEEP_BACKUPS, 'old backups pruned');
+
+  // 1e. notify.js stays silent in the desktop app: it exits before even stamping the turn.
+  const tmp = fs.mkdtempSync(path.join(dir, 'tmp-'));
+  const stamp = path.join(tmp, 'claude-notify-n1.txt');
+  const notify = (entry) => execFileSync(process.execPath, [path.join(REPO, 'config/hooks/notify.js'), 'start'], {
+    env: { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp, CLAUDE_CODE_ENTRYPOINT: entry }, input: JSON.stringify({ session_id: 'n1' }),
+  });
+  notify('claude-desktop');
+  assert.ok(!fs.existsSync(stamp), 'desktop app: no notification work');
+  notify('cli');
+  assert.ok(fs.existsSync(stamp), 'terminal: the turn is stamped');
 
   // 2. The same session ending twice (closed, then resumed and closed) logs one row;
   //    another session adds its own.

@@ -298,6 +298,6 @@ Plugins update themselves from their repos. Review the changes before moving to 
 make uninstall-dry   # see what it would remove
 make uninstall       # clean Claude
 ```
-It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md` and deletes the files `config/` copied. It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. It asks you to type `yes` first. Without `make`: `node scripts/uninstall.js [--dry-run] [--yes]`.
+It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md`, deletes the files `config/` copied, and deletes caveman's and ponytail's state (`.caveman-*`, `.ponytail-active`, `ponytail-modes`, `~/.config/ponytail`). It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. It asks you to type `yes` first. Without `make`: `node scripts/uninstall.js [--dry-run] [--yes]`.
 
 To also remove the RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).

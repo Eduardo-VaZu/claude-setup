@@ -8,7 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execFileSync } = require('child_process');
+const lib = require('./lib');
 
 const DRY = process.argv.includes('--dry-run');
 const REPO = path.resolve(__dirname, '..');
@@ -18,14 +18,7 @@ const read = (p) => fs.readFileSync(p, 'utf8').replace(/^﻿/, '');
 const RETIRED = JSON.parse(read(path.join(REPO, 'retired.json')));
 const log = (msg) => console.log((DRY ? '[dry-run] ' : '') + msg);
 
-function sh(args, quiet) {
-  try {
-    return execFileSync(CLAUDE, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  } catch (e) {
-    if (!quiet) console.error(`  claude ${args.join(' ')} failed: ${(e.stderr || e.message || '').trim().split('\n').pop()}`);
-    return null;
-  }
-}
+const sh = (args, quiet) => lib.sh(CLAUDE, args, quiet);
 
 function act(label, args) {
   log(label);
@@ -66,7 +59,7 @@ function env() {
   if (!keys.length) return;
   for (const k of keys) delete s.env[k];
   if (!DRY) {
-    fs.copyFileSync(dest, `${dest}.bak-${new Date().toISOString().replace(/[:.]/g, '-')}`);
+    lib.backup(dest);
     fs.writeFileSync(dest, JSON.stringify(s, null, 2) + '\n', 'utf8');
   }
   log(`retired env: ${keys.join(', ')} removed from settings.json`);

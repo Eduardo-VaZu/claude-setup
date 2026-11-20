@@ -5,6 +5,7 @@
 //   - from settings.json: our hooks, status line, env keys and permission rules (backup first)
 //   - from CLAUDE.md: the managed block (file removed if nothing else is left)
 //   - the files config/ copied (hooks, styles, skills, agents, commands)
+//   - caveman's and ponytail's state (.caveman-*, .ponytail-active, ponytail-modes, ~/.config/ponytail)
 // Keeps your data (backups/, logs/, sessions) and the binaries (claude, rtk, fnm, node).
 // Usage: node scripts/uninstall.js [--dry-run] [--yes]   (asks before removing anything unless --yes)   (env CLAUDE / RTK: paths to the claude and rtk CLIs)
 
@@ -12,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execFileSync } = require('child_process');
+const lib = require('./lib');
 
 const DRY = process.argv.includes('--dry-run');
 const YES = process.argv.includes('--yes');
@@ -31,14 +32,7 @@ const read = (p) => fs.readFileSync(p, 'utf8').replace(/^﻿/, '');
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const claudeDir = DEST.split(path.sep).join('/');
 
-function sh(cmd, args, { quiet } = {}) {
-  try {
-    return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  } catch (e) {
-    if (!quiet) console.error(`  ${cmd} ${args.join(' ')} failed: ${(e.stderr || e.message || '').trim().split('\n').pop()}`);
-    return null;
-  }
-}
+const sh = (cmd, args, { quiet } = {}) => lib.sh(cmd, args, quiet);
 
 function act(label, cmd, args) {
   log(label);
@@ -55,15 +49,25 @@ function removePlugins() {
   for (const m of markets) act(`marketplace: remove ${m.name}`, CLAUDE, ['plugin', 'marketplace', 'remove', m.name]);
 }
 
+// State the token-reducer plugins leave behind; uninstalling them does not remove it.
+function removePluginState() {
+  const xdg = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
+  const targets = fs.readdirSync(DEST)
+    .filter((f) => f.startsWith('.caveman') || f === '.ponytail-active' || f === 'ponytail-modes')
+    .map((f) => path.join(DEST, f));
+  targets.push(path.join(xdg, 'ponytail'));
+  for (const t of targets.filter((t) => fs.existsSync(t))) {
+    if (!DRY) fs.rmSync(t, { recursive: true, force: true });
+    log(`plugin state: ${t} removed`);
+  }
+}
+
 function removeRtk() {
   if (sh(RTK, ['--version'], { quiet: true }) === null) { log('rtk: not installed, skipped'); return; }
   act('rtk: remove its hook (rtk init -g --uninstall)', RTK, ['init', '-g', '--uninstall']);
 }
 
-function backup(p) {
-  if (DRY) return;
-  fs.copyFileSync(p, `${p}.bak-${new Date().toISOString().replace(/[:.]/g, '-')}`);
-}
+const backup = (p) => lib.backup(p, DRY);
 
 function cleanSettings() {
   const dest = path.join(DEST, 'settings.json');
@@ -167,8 +171,9 @@ if (!confirmed()) {
 }
 log(`Claude config dir: ${DEST}`);
 removePlugins();
+removePluginState();
 removeRtk();
 cleanSettings();
 cleanClaudeMd();
 removeCopiedFiles();
-log('Kept: backups/, logs/, your sessions, and the claude, rtk, fnm and node binaries.');
+log('Kept: backups/, logs/, your sessions, the .bak-* copies, and the claude, rtk, fnm and node binaries.');

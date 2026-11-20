@@ -131,7 +131,7 @@ It can be run repeatedly: it skips what is already installed and only applies ch
 
 ## How the config is applied
 
-- **`settings.json`**: **merged** into the one you have. Repo values win, lists are combined, and nothing of yours is deleted. A `settings.json.bak-<date>` copy is saved before changing it.
+- **`settings.json`**: **merged** into the one you have. Repo values win, lists are combined, and nothing of yours is deleted. A `settings.json.bak-<date>` copy is saved before changing it; only the last 5 copies of each file are kept.
 - **`CLAUDE.md`**: the repo content goes inside a `<!-- claude-setup:start -->…<!-- claude-setup:end -->` block. Anything outside the block (yours or RTK's) is kept.
 - **`hooks/`, `output-styles/`, `skills/`, `agents/`, `commands/`**: copied file by file to `~/.claude`.
 - **`{{NODE}}`** in `settings.json` is replaced with the absolute path of fnm's default Node, so the hooks don't depend on PATH.
@@ -170,6 +170,6 @@ Plugins update themselves from their repos. Review the changes before moving to 
 make uninstall-dry   # see what it would remove
 make uninstall       # clean Claude
 ```
-It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md` and deletes the files `config/` copied. It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. It asks you to type `yes` first. Without `make`: `node scripts/uninstall.js [--dry-run] [--yes]`.
+It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md`, deletes the files `config/` copied, and deletes caveman's and ponytail's state (`.caveman-*`, `.ponytail-active`, `ponytail-modes`, `~/.config/ponytail`). It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. It asks you to type `yes` first. Without `make`: `node scripts/uninstall.js [--dry-run] [--yes]`.
 
 To also remove the RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).
