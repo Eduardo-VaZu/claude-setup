@@ -4,8 +4,9 @@
 #   marketplace (the mods in plugins/).
 # Comment a line out with # to skip that plugin.
 
-# Token reducer (less code)
+# Token reducers
 DietrichGebert/ponytail   ponytail@ponytail
+JuliusBrussee/caveman     caveman@caveman
 
 # Theme for Claude Code in the terminal (then pick the variant with /theme)
 matcra587/claude-themes   catppuccin@claude-themes

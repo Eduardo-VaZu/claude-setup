@@ -9,7 +9,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 | [fnm](https://github.com/Schniz/fnm) + Node.js LTS | Node version manager for all three systems. Installs the latest LTS as the default version, which is the one the hooks use. In each project it switches version automatically from `.nvmrc` or `.node-version` |
 | Claude Code CLI | Install plugins and use `claude` in the terminal |
 | [RTK](https://github.com/rtk-ai/rtk) | Filters shell command output before it enters the context (saves input tokens) |
-| Plugins from `plugins.txt` | By default [Ponytail](https://github.com/DietrichGebert/ponytail) (less code). Short answers come from the `CLAUDE.md` rules |
+| Plugins from `plugins.txt` | By default [Ponytail](https://github.com/DietrichGebert/ponytail) (less code) and [Caveman](https://github.com/JuliusBrussee/caveman) (shorter answers) |
 | `config/` | Applied to `~/.claude`: `settings.json`, `CLAUDE.md`, hooks, styles and skills |
 | Global permissions | Allows read-only commands (`git status`, `git diff`, `ls`…) and blocks reading `.env`, keys and `~/.ssh`, plus `git push --force` and `git reset --hard` |
 | Status line | Configurable fixed bar: `🤖 Opus 5.5 │ 📁 folder │ ⎇ main* │ 🧠 ▓▓░░░░░░░░ 45k/200k 22% │ ⏱ 12m │ 💲0.42 │ ✏️ +120 -34`. Set in `config/hooks/statusline.config.json` |
@@ -125,6 +125,7 @@ node scripts/apply-config.js --dry-run
 |---|---|---|
 | rtk-ai/rtk | 0.49.0 | `3ab08be` |
 | DietrichGebert/ponytail | 5.3.3 | `96608e0` |
+| JuliusBrussee/caveman | 4.1.0 | `a192894` |
 | matcra587/claude-themes | — | `8c3b74f` |
 
 Plugins update themselves from their repos. Review the changes before moving to major versions.
@@ -134,6 +135,7 @@ Plugins update themselves from their repos. Review the changes before moving to 
 ```bash
 rtk init -g --uninstall
 claude plugin uninstall ponytail@ponytail
+claude plugin uninstall caveman@caveman
 claude plugin uninstall catppuccin@claude-themes
 claude plugin uninstall blast-radius@claude-code-mods
 claude plugin uninstall visual-review@claude-mods

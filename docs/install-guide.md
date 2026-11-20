@@ -1,6 +1,6 @@
 # Installation guide
 
-Everything needed to set up the Claude Code environment with RTK and Ponytail on **Windows**, **macOS** or **Linux**. There is one configuration for every system. The installers (`install.ps1` / `install.sh`) do these steps automatically; this guide explains what is needed and how to do it by hand.
+Everything needed to set up the Claude Code environment with RTK, Ponytail and Caveman on **Windows**, **macOS** or **Linux**. There is one configuration for every system. The installers (`install.ps1` / `install.sh`) do these steps automatically; this guide explains what is needed and how to do it by hand.
 
 ## Requirements
 
@@ -9,7 +9,7 @@ Everything needed to set up the Claude Code environment with RTK and Ponytail on
 | Package manager | winget ("App Installer" from the Microsoft Store) | [Homebrew](https://brew.sh) | brew, apt, dnf, pacman or zypper | Install the rest |
 | git | `winget install Git.Git` | `brew install git` | `sudo apt install git` (or equivalent) | Clone this repo |
 | fnm (Node manager) | `winget install Schniz.fnm` | `brew install fnm` | `brew install fnm` or `curl -fsSL https://fnm.vercel.app/install \| bash` (needs `unzip`) | Install and switch Node versions |
-| Node.js LTS | `fnm install --lts` + `fnm default <version>` | same | same | Required by the hooks and `apply-config.js`. Without Node, Ponytail errors on every message |
+| Node.js LTS | `fnm install --lts` + `fnm default <version>` | same | same | Required by the hooks and `apply-config.js`. Without Node, Caveman silently turns off and Ponytail errors on every message |
 | Claude Code CLI | `irm https://claude.ai/install.ps1 \| iex` | `curl -fsSL https://claude.ai/install.sh \| bash` | same as macOS | Install plugins from third-party repos |
 | RTK | `winget install rtk-ai.rtk` | `brew install rtk` | `brew install rtk` or the [official script](https://github.com/rtk-ai/rtk) | Filter shell command output |
 | Notifications | built into Windows | built into macOS | `libnotify` (`notify-send`); sound via `paplay` or `canberra-gtk-play` | Desktop alerts |
@@ -86,12 +86,18 @@ claude plugin install ponytail@ponytail
 ```
 If it asks for `webhookUrl`, leave it **empty**.
 
-### 3. Config
+### 3. Caveman
+```bash
+claude plugin marketplace add JuliusBrussee/caveman
+claude plugin install caveman@caveman
+```
+
+### 4. Config
 ```bash
 node scripts/apply-config.js
 ```
 
-### 4. Restart
+### 5. Restart
 Close and reopen Claude (the app or the CLI) so the hooks load.
 
 ## What each piece does
@@ -100,6 +106,7 @@ Close and reopen Claude (the app or the CLI) so the hooks load.
 |---|---|---|
 | RTK | **Input** tokens: shell command output | `PreToolUse` hook with `matcher: "Bash"`: it only acts on the Bash tool, not on PowerShell, Read, Grep or Glob. Works the same on a subscription as on the API. |
 | Ponytail | Generated **code** | At each session start it injects a project map (`git ls-files`, up to 2000 characters, ~500 tokens). Stores metrics in `~/.config/ponytail/band/`. |
+| Caveman | Answer **text** | Keeps its state in `~/.claude` (`.caveman-active`, `.caveman-history.jsonl`). |
 
 ## Included global configuration
 
@@ -225,6 +232,7 @@ Reinstalling overwrites the file in `~/.claude` with the repo's: keep your chang
 |---|---|---|---|
 | rtk-ai/rtk | 0.49.0 | `3ab08be` | None, unless telemetry or the proxy is turned on |
 | DietrichGebert/ponytail | 5.3.3 | `96608e0` | None, unless `webhookUrl` is set |
+| JuliusBrussee/caveman | 4.1.0 | `a192894` | None in the hooks |
 | matcra587/claude-themes | — | `8c3b74f` | None (JSON color files only) |
 
 Plugins update themselves from their repos. Review the changes before moving to major versions.
@@ -235,6 +243,8 @@ Plugins update themselves from their repos. Review the changes before moving to 
 |---|---|
 | See RTK's savings | `rtk gain` |
 | Tune or turn off Ponytail | `/ponytail lite\|full\|ultra\|off` |
+| Turn off Caveman | "stop caveman" or "normal mode" |
+| Caveman stats | `/caveman-stats` |
 | Reopen the files pane | `/files` |
 | Switch theme | `/theme` |
 
@@ -243,6 +253,7 @@ Plugins update themselves from their repos. Review the changes before moving to 
 ```bash
 rtk init -g --uninstall
 claude plugin uninstall ponytail@ponytail
+claude plugin uninstall caveman@caveman
 claude plugin uninstall catppuccin@claude-themes
 claude plugin uninstall blast-radius@claude-code-mods
 claude plugin uninstall visual-review@claude-mods
