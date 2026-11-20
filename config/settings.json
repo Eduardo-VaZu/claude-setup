@@ -6,7 +6,6 @@
     "NOTIFY_SOUND": "1",
     "BACKUP_KEEP": "20",
     "BACKUP_MARKDOWN": "1",
-    "SESSION_CONTEXT": "1",
     "SESSION_LOG": "1",
     "SESSION_LOG_TOPIC": "1"
   },
@@ -70,13 +69,6 @@
       {
         "hooks": [
           { "type": "command", "command": "\"{{NODE}}\" \"{{CLAUDE_DIR}}/hooks/backup-transcript.js\"", "timeout": 30 }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          { "type": "command", "command": "\"{{NODE}}\" \"{{CLAUDE_DIR}}/hooks/session-context.js\"", "timeout": 10 }
         ]
       }
     ],

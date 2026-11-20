@@ -23,7 +23,7 @@ try {
   run('scripts/apply-config.js', { CLAUDE_SETUP_NODE: '/opt/node/bin/node' });
   run('scripts/apply-config.js', { CLAUDE_SETUP_NODE: '' });
   const hooks = JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')).hooks;
-  for (const event of ['UserPromptSubmit', 'Stop', 'Notification', 'PreCompact', 'SessionStart', 'SessionEnd']) {
+  for (const event of ['UserPromptSubmit', 'Stop', 'Notification', 'PreCompact', 'SessionEnd']) {
     assert.strictEqual(hooks[event].length, 1, `${event}: one hook group`);
     assert.ok(hooks[event][0].hooks[0].command.startsWith('"node"'), `${event}: latest Node path wins`);
   }
