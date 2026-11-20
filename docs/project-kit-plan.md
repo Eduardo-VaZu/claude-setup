@@ -5,32 +5,46 @@ de los proyectos en `Documents/Interviews/` (2026-11-20). Todavía no está impl
 
 ## La idea final
 
+Un solo comando para cualquier combinación de stacks:
+
 ```
-/project react python
+/project <frontend> <backend> [nombre] [opciones]
+
+/project react python     React + Vite  con FastAPI
+/project next nest        Next.js       con NestJS
+/project react dotnet     React + Vite  con .NET
+/project next python      Next.js       con FastAPI
 ```
 
-crea un proyecto nuevo, listo para `make up`, con:
+Cada uno crea un proyecto nuevo, listo para `make up`, con:
 
-1. **La estructura de paquetes** de cada carpeta: `backend/` (FastAPI), `frontend/` (React + Vite) e
-   `infrastructure/` (Terraform), cada una con sus carpetas y archivos base.
+1. **La estructura de paquetes** de `backend/`, `frontend/` e `infrastructure/`, según el stack de cada carpeta.
 2. **Los archivos de la raíz:** `docker-compose.yml`, `Makefile`, `.env.example`, `.env`, `.gitignore`,
-   `README.md`, `CLAUDE.md` y `.github/workflows/ci.yml`.
-3. **Las skills del proyecto** en `.claude/skills/`, escritas solo para el stack elegido: `backend-structure`
-   (FastAPI), `frontend-structure` (React + Vite), `migrations` (Alembic), `docker` y `terraform`. Una sesión de
-   Claude en ese proyecto nunca ve reglas de Nest ni de .NET.
+   `README.md`, `CLAUDE.md` y `.github/workflows/ci.yml`. Son los mismos para todos los stacks: lo que cambia
+   (imágenes, comandos, puertos, variables) sale del manifiesto de cada stack.
+3. **Las skills del proyecto** en `.claude/skills/` (`backend-structure`, `frontend-structure`, `migrations`,
+   `docker`, `terraform`), escritas solo para los stacks elegidos. Una sesión de Claude en un proyecto FastAPI nunca
+   ve reglas de Nest ni de .NET, y al revés.
 4. **La configuración de Claude del proyecto:** `.claude/settings.json` (deny para `.env`, hooks) y `.claude/hooks/`.
+
+Ningún stack es especial: la skill `/project` no sabe nada de Python, TypeScript ni C#. Todo lo propio de un stack
+vive en su carpeta del catálogo (ver "El kit en este repo"), y agregar un stack nuevo (Django, Go, Vue, Spring...) es
+agregar una carpeta, sin tocar `/project`.
 
 ### Argumentos
 
-| Argumento | Valores (con alias) | Por defecto |
+| Argumento | Valores hoy (con alias) | Por defecto |
 |---|---|---|
-| frontend | `react` (React + Vite), `next` (Next.js) | se pregunta |
-| backend | `python` / `fastapi`, `nest` / `nestjs`, `dotnet` | se pregunta |
+| frontend | `react` / `react-vite`, `next` / `nextjs` | se pregunta |
+| backend | `python` / `fastapi`, `nest` / `nestjs`, `dotnet` / `.net` | se pregunta |
 | nombre | cualquier nombre de carpeta, tercer argumento | se pregunta |
-| opciones | `--no-terraform`, `--no-ci` | Terraform y CI incluidos |
+| opciones | `--no-terraform`, `--no-ci`, `--db=<postgres>` | Terraform, CI y Postgres incluidos |
 
-El orden de frontend y backend da igual (`/project python react` hace lo mismo). Si falta algo, la skill pregunta
-todo junto una sola vez. El proyecto se crea en `./<nombre>/`; si la carpeta existe y no está vacía, se detiene.
+Los valores válidos salen del catálogo, no de una lista fija en la skill: cada stack declara sus alias en su
+`stack.json`. El orden de frontend y backend da igual (`/project python react` = `/project react python`): cada
+alias pertenece a un solo tipo. Si falta algo, o un alias no existe, la skill lista los stacks disponibles y
+pregunta todo junto una sola vez. El proyecto se crea en `./<nombre>/`; si la carpeta existe y no está vacía, se
+detiene.
 
 ### Por qué una skill de usuario y no un plugin
 
@@ -94,49 +108,26 @@ un rename que sale como drop + create y los cambios de valores de enums.
 - Terraform (bmi-tracker, interviewer-platform): `bootstrap/` para el bucket del state, `modules/`,
   `environments/prod/`. El state y los `.tfvars` están en `.gitignore`; CI nunca hace `apply`.
 
-## Lo que genera `/project react python`
+## Lo que genera `/project`
+
+La forma es la misma para todos los stacks. Lo que va dentro de `backend/` y `frontend/` lo pone el template del
+stack elegido.
 
 ```
 <nombre>/
 ├── .claude/
 │   ├── settings.json           deny Read/Edit de .env; hooks del proyecto
 │   ├── hooks/                  guard_install, protect_config, guard_commit, related_tests, migration_reminder
+│   │                           (los comandos que corren salen del stack.json de cada carpeta)
 │   └── skills/
-│       ├── backend-structure/  SKILL.md solo para FastAPI
-│       ├── frontend-structure/ SKILL.md solo para React + Vite
-│       ├── migrations/         SKILL.md solo para Alembic
-│       ├── docker/             SKILL.md de este compose y estos Dockerfiles
-│       └── terraform/          SKILL.md de esta infraestructura
-├── backend/
-│   ├── Dockerfile              etapas base, dev, build, prod, migration
-│   ├── pyproject.toml  uv.lock  alembic.ini
-│   └── src/
-│       ├── main.py             bootstrap
-│       ├── config/             env/ (pydantic-settings), database/, logging/
-│       ├── routers/            health_router.py + http/ (manejo de errores)
-│       ├── use_cases/          shared/base_handler.py; un paquete por grupo, una carpeta por caso de uso
-│       ├── persistency/
-│       │   ├── models/         base/ (BaseModel, BaseUUIDModel) + __init__.py que re-exporta
-│       │   ├── repositories/   base_repository.py (port) + base_repository_adapter.py
-│       │   ├── transactions/   unit_of_work.py (port) + unit_of_work_adapter.py
-│       │   └── checks/         database/ (health)
-│       ├── shared/domain/      errores de dominio
-│       └── alembic/            env.py, versions/
-│   └── tests/                  conftest.py, unit/, integration/
-├── frontend/
-│   ├── Dockerfile              etapas base, dev, build, prod
-│   ├── package.json  vite.config.ts  tsconfig.json  index.html  components.json
-│   └── src/
-│       ├── main.tsx            providers + router
-│       ├── routes/             __root.tsx, index.tsx
-│       ├── components/         RootLayout/, ui/ (una carpeta por primitiva)
-│       ├── shared/             api/ (cliente, errores, query client), config/ (env validado)
-│       └── test/               harnesses
-├── infrastructure/
-│   ├── bootstrap/              bucket S3 del state
-│   ├── modules/                network, rds, ecr, ecs-backend, ecs-migrations, alb, frontend-static, github-oidc
-│   ├── environments/prod/      main.tf, backend.tf, variables.tf, terraform.tfvars.example
-│   └── README.md
+│       ├── backend-structure/  core + la parte del stack de backend
+│       ├── frontend-structure/ core + la parte del stack de frontend
+│       ├── migrations/         core + la parte del ORM del stack de backend
+│       ├── docker/             core + las partes de los dos stacks
+│       └── terraform/          core + la parte del stack de infraestructura
+├── backend/                    template del stack de backend (ver tabla)
+├── frontend/                   template del stack de frontend (ver tabla)
+├── infrastructure/             bootstrap/, modules/, environments/prod/, README.md
 ├── .github/workflows/ci.yml    un job por carpeta (backend, frontend, infra)
 ├── docker-compose.yml          database (healthcheck), migrations (one-shot), backend, frontend, terraform
 ├── Makefile                    up, down, clean, build, logs, migrate, migration-generate, test, lint, typecheck,
@@ -144,77 +135,163 @@ un rename que sale como drop + create y los cambios de valores de enums.
 ├── .env.example                todas las variables, con valores de ejemplo y comentarios; se commitea
 ├── .env                        copia de .env.example con valores locales (contraseña de la base generada);
 │                               en .gitignore
-├── .gitignore                  .env, *.tfstate, *.tfvars, node_modules, .venv, dist
+├── .gitignore                  .env, *.tfstate, *.tfvars + lo que declare cada stack (node_modules, .venv, bin/obj)
 ├── README.md                   cómo arrancar, comandos de make
-└── CLAUDE.md                   stack, comandos, reglas duras, qué skill leer para qué
+└── CLAUDE.md                   stacks, comandos, reglas duras, qué skill leer para qué
 ```
 
-Sin `--no-terraform`, `infrastructure/`, su servicio en compose y sus targets de make se crean; con la opción, no.
-Lo mismo con `--no-ci` y `.github/`.
+Con `--no-terraform` no se crean `infrastructure/`, su servicio en compose ni sus targets de make. Con `--no-ci`, no
+se crea `.github/`.
+
+### Qué pone cada stack dentro de `backend/`
+
+Las mismas capas en todos; cambian el lenguaje, los nombres y las herramientas.
+
+| Capa | `fastapi` | `nestjs` | `dotnet` |
+|---|---|---|---|
+| Manifiesto | `pyproject.toml`, `uv.lock` | `package.json`, lockfile | `*.sln`, un `*.csproj` por capa |
+| Bootstrap | `src/main.py` | `src/main.ts`, `app.module.ts` | `Api/Program.cs` |
+| Configuración | `src/config/` (pydantic-settings) | `src/config/` (Zod) | `IOptions` + `ValidateOnStart` |
+| Entrada HTTP | `src/routers/` + `http/` | `src/routers/` + `http/` | `Api/Controllers/` + `ExceptionHandling/` |
+| Casos de uso | `src/use_cases/<grupo>/<caso>/` | `src/use-cases/<grupo>/<caso>/` | `Application/<Grupo>/<Caso>/` |
+| Repositorios | `src/persistency/repositories/` | `src/persistency/repositories/` | `Domain/Interfaces/` + `Infrastructure/Persistence/Repositories/` |
+| Unit of work | `src/persistency/transactions/` | `src/persistency/transactions/` | `IUnitOfWork` + `Infrastructure/Persistence/UnitOfWork.cs` |
+| Modelos | `src/persistency/models/` | `src/persistency/models/` | `Domain/<Agregado>/` + `Persistence/Configurations/` |
+| Health | `persistency/checks/database/` | `persistency/checks/database/` | health check de EF Core en `/health` |
+| Errores de dominio | `src/shared/domain/` | `src/shared/domain/` | `Domain/Exceptions/` |
+| Migraciones | Alembic, `src/alembic/versions/` | TypeORM, `src/migrations/` | EF Core, `Persistence/Migrations/` |
+| Tests | pytest: `tests/unit/`, `tests/integration/` | `*.unit-spec.ts` en `tests/`, `test/*.int-spec.ts` | xUnit, proyecto `Tests/` |
+
+### Qué pone cada stack dentro de `frontend/`
+
+| Pieza | `react-vite` | `nextjs` |
+|---|---|---|
+| Manifiesto | `package.json`, `vite.config.ts` | `package.json`, `next.config.ts` |
+| Entrada | `src/main.tsx` (providers + router) | `src/app/layout.tsx` + `components/Providers/` |
+| Rutas | `src/routes/` (TanStack Router) | `src/app/` (App Router) |
+| Componentes | `src/components/<C>/` index + apis + hooks + tests | igual, con `"use client"` donde hay estado |
+| Transporte | `src/shared/api/` (cliente, errores, query client) | igual, query client por request en el servidor |
+| Configuración | `src/shared/config/` (`VITE_*` validadas) | `src/shared/config/` (`NEXT_PUBLIC_*` validadas) |
+| UI | `src/components/ui/` (una carpeta por primitiva) | igual |
+| Tests | Vitest, `src/test/` (harnesses) | igual |
 
 ## El kit en este repo
 
 ```
 config/skills/project/
-├── SKILL.md                    la skill /project: argumentos, preguntas, orden de creación, verificación
-├── skills/                     las partes con las que se arman las skills del proyecto nuevo
-│   ├── backend-structure/      core.md + fastapi.md  nestjs.md  dotnet.md
-│   ├── frontend-structure/     core.md + react-vite.md  nextjs.md
-│   ├── migrations/             core.md + alembic.md  typeorm.md  efcore.md
-│   ├── docker/                 core.md + python.md  node.md  dotnet.md
-│   └── terraform/              core.md + aws-ecs.md
-└── templates/                  archivos reales con placeholders ({{PROJECT}}, {{BACKEND_PORT}}, ...)
-    ├── root/                   Makefile, docker-compose.yml, .env.example, .gitignore, README.md, CLAUDE.md,
-    │                           ci.yml, .claude/settings.json, .claude/hooks/*
-    ├── backend/fastapi/        el árbol de backend/ de arriba
-    ├── backend/nestjs/
-    ├── backend/dotnet/
-    ├── frontend/react-vite/
-    ├── frontend/nextjs/
-    └── infrastructure/aws-ecs/
+├── SKILL.md                    la skill /project: lee el catálogo, resuelve los argumentos, crea y verifica
+├── core/
+│   ├── skills/                 la parte común de cada skill del proyecto
+│   │   └── backend-structure.md  frontend-structure.md  migrations.md  docker.md  terraform.md
+│   └── templates/              archivos de la raíz, iguales para todos los stacks
+│       └── Makefile  docker-compose.yml  .env.example  .gitignore  README.md  CLAUDE.md  ci.yml
+│           .claude/settings.json  .claude/hooks/*
+└── stacks/                     el catálogo: una carpeta por stack
+    ├── backend/
+    │   ├── fastapi/            stack.json + skills/ + template/
+    │   ├── nestjs/
+    │   └── dotnet/
+    ├── frontend/
+    │   ├── react-vite/
+    │   └── nextjs/
+    └── infrastructure/
+        └── aws-ecs/
 ```
 
-**Cómo se arma cada skill del proyecto:** `SKILL.md` = frontmatter + `core.md` + el archivo del stack elegido
-(`backend-structure` para FastAPI = `core.md` + `fastapi.md`). El proyecto recibe un solo archivo por skill, sin
-referencias a otros stacks. `core.md` tiene las reglas que valen para todos; el archivo del stack, las rutas,
-nombres, comandos y trampas concretas. Así una regla común se corrige en un solo lugar.
+**Cada stack tiene las mismas tres piezas:**
+
+| Pieza | Contenido |
+|---|---|
+| `stack.json` | tipo, alias, lenguaje, imagen base de Docker, gestor de paquetes, ORM, puerto, comandos, variables de entorno, patrones de `.gitignore`, archivos que disparan una migración |
+| `skills/` | la parte del stack de cada skill que le toca: un backend trae `backend-structure.md`, `migrations.md` y `docker.md`; un frontend, `frontend-structure.md` y `docker.md`; la infraestructura, `terraform.md` |
+| `template/` | el árbol que va dentro de `backend/`, `frontend/` o `infrastructure/`, con placeholders `{{PROJECT}}`, `{{PORT}}`, ... |
+
+**Ejemplo de `stack.json` (backend):**
+
+```json
+{
+  "kind": "backend",
+  "name": "fastapi",
+  "aliases": ["python", "fastapi"],
+  "language": "python",
+  "packageManager": "uv",
+  "orm": "alembic",
+  "port": 8000,
+  "docker": { "image": "python:<version>-slim", "stages": ["base", "dev", "build", "prod", "migration"] },
+  "commands": {
+    "install": "uv sync",
+    "dev": "uv run uvicorn src.main:app --reload --host 0.0.0.0",
+    "lint": "uv run ruff check .",
+    "typecheck": "uv run mypy src",
+    "testUnit": "uv run pytest tests/unit",
+    "testIntegration": "uv run pytest tests/integration",
+    "migrate": "uv run alembic upgrade head",
+    "migrationGenerate": "uv run alembic revision --autogenerate -m {{name}}"
+  },
+  "env": ["DATABASE_URL", "LOG_LEVEL"],
+  "gitignore": [".venv/", "__pycache__/", ".pytest_cache/"],
+  "migrationTriggers": ["src/persistency/models/**/*.py"]
+}
+```
+
+Los templates de la raíz no nombran ningún lenguaje: el `Makefile`, el `docker-compose.yml`, `ci.yml`, los hooks y
+el `.gitignore` se llenan con `commands`, `docker`, `port`, `env`, `gitignore` y `migrationTriggers` de los stacks
+elegidos. Por eso `make test` es `make test` en cualquier combinación.
+
+**Cómo se arma cada skill del proyecto:** `SKILL.md` = frontmatter + `core/skills/<skill>.md` + la parte del stack
+(`stacks/<tipo>/<stack>/skills/<skill>.md`). `docker` junta el core con las partes de los dos stacks. El proyecto
+recibe un solo archivo por skill, sin referencias a otros stacks. Una regla común se corrige una vez en `core/`.
 
 **Frontmatter de `/project`:**
 
 ```yaml
 name: project
-description: Create a new full-stack project (backend, frontend, Docker, migrations, Terraform, CI) with its own Claude skills.
+description: Create a new full-stack project (backend, frontend, Docker, migrations, Terraform, CI) with its own Claude skills, for any stack in the catalog.
 argument-hint: <frontend> <backend> [name] [--no-terraform] [--no-ci]
 disable-model-invocation: true
 ```
 
+### Agregar un stack nuevo
+
+1. Crear `stacks/<tipo>/<nombre>/` copiando el stack más parecido del mismo tipo.
+2. Llenar `stack.json`: alias que no choquen con otros stacks, comandos, imagen, ORM, variables.
+3. Escribir las partes de `skills/` con las mismas secciones que los demás stacks del tipo (ver "Contenido de cada
+   skill del proyecto").
+4. Armar `template/` con la misma división en capas, en los nombres y convenciones del lenguaje.
+5. Probar `/project <otro-stack> <nuevo>` hasta que pase la verificación completa.
+
+`/project` no cambia. Si un stack necesita algo que `stack.json` no describe, se agrega el campo al esquema para
+todos, no un caso especial en la skill.
+
 ## Flujo de `/project`
 
-1. **Leer los argumentos** y resolver alias. Lo que falte (stack, nombre) se pregunta todo junto una vez.
-2. **Mostrar el árbol** que se va a crear, con el stack resuelto, y esperar el OK.
-3. **Versiones:** consultar con context7 la versión estable actual de cada framework y librería, y fijarlas exactas
-   en `pyproject.toml` / `package.json`. Los templates no traen versiones.
+1. **Leer el catálogo** (`stacks/*/*/stack.json`) y resolver los argumentos contra los alias. Lo que falte o no
+   exista se pregunta todo junto una vez, listando los stacks disponibles.
+2. **Mostrar el árbol** que se va a crear, con los stacks resueltos, y esperar el OK.
+3. **Versiones:** consultar con context7 la versión estable actual de cada framework, librería e imagen, y fijarlas
+   exactas en los manifiestos de cada stack. Los templates no traen versiones.
 4. **Crear, en orden:**
-   1. raíz: `Makefile`, `docker-compose.yml`, `.env.example`, `.env`, `.gitignore`, `README.md`, `CLAUDE.md`;
-   2. `backend/` desde `templates/backend/<stack>/`;
-   3. `frontend/` desde `templates/frontend/<stack>/`;
-   4. `infrastructure/` y `.github/` si corresponden;
-   5. `.claude/`: settings, hooks y las cinco skills armadas como se explica arriba;
-   6. `git init` y un primer commit (sin co-author).
-5. **Instalar dependencias** dentro de cada carpeta (`uv sync`, `pnpm install`), nunca en la raíz.
+   1. raíz desde `core/templates/`, llena con los `stack.json` elegidos;
+   2. `backend/`, `frontend/` e `infrastructure/` desde el `template/` de cada stack;
+   3. `.github/` si corresponde;
+   4. `.claude/`: settings, hooks y las cinco skills armadas como se explica arriba;
+   5. `git init` y un primer commit (sin co-author).
+5. **Instalar dependencias** con el `commands.install` de cada stack, dentro de su carpeta, nunca en la raíz.
 6. **Verificar:** typecheck → lint → tests → `make up` → `GET /health` responde 200 → `make migration-generate`
    produce una migración vacía → `make infra-validate`. Si algo falla, se arregla antes de terminar.
 7. **Resumen final:** qué se creó, la URL del front y del back, y qué skill leer para cada tarea.
 
 **Reglas:** solo esqueleto, sin dominio (un recurso `Foo` de ejemplo solo si se pide); ninguna carpeta vacía;
-comandos que sirvan en Windows y macOS; nunca imprimir valores del `.env`.
+comandos que sirvan en Windows y macOS; nunca imprimir valores del `.env`; nada propio de un stack dentro de
+`SKILL.md` ni de `core/`.
 
 ---
 
 ## Contenido de cada skill del proyecto
 
-Lo que sigue describe cada `core.md` y lo que agrega el archivo de cada stack. En el proyecto generado ambos
-quedan unidos en un solo `SKILL.md`, ya escrito para el stack elegido.
+Lo que sigue describe cada parte común (`core/skills/<skill>.md`, abajo llamada `core.md`) y lo que agrega la parte
+de cada stack (`stacks/<tipo>/<stack>/skills/<skill>.md`, abajo llamada por el nombre del stack, p. ej.
+`fastapi.md`). En el proyecto generado ambas quedan unidas en un solo `SKILL.md`, ya escrito para el stack elegido.
 
 ## 1. `backend-structure`
 
@@ -373,17 +450,20 @@ interviewer-platform.
 |---|---|
 | skill `ci-github-actions` | un job por carpeta, `working-directory`, cache; deploy que depende de los jobs y solo corre en `main` |
 | skill `api-contract` | copiar los schemas del backend (Pydantic o Zod) al frontend en el mismo commit |
-| stack `.NET` | `backend/dotnet/` en templates y `dotnet.md` / `efcore.md` en las partes |
+| stacks nuevos | Django, Go, Spring, Vue... cada uno como una carpeta más del catálogo |
 
 ## Orden de trabajo
 
-1. **FastAPI + React + Vite completo:** `SKILL.md` de `/project`, las partes `core.md` + `fastapi.md` /
-   `react-vite.md` / `alembic.md` / `python.md` / `node.md` / `aws-ecs.md`, y los templates `root/`,
-   `backend/fastapi/`, `frontend/react-vite/`, `infrastructure/aws-ecs/`.
-2. **Probarlo:** `/project react python demo` en una carpeta temporal tiene que terminar con `make up` y
-   `GET /health` en 200, en macOS y en Windows.
-3. **Nest y Next:** `nestjs.md`, `typeorm.md`, `nextjs.md` y sus templates. Probar `/project next nest`.
-4. **.NET y la segunda tanda.**
+1. **El motor genérico con dos stacks por tipo a la vez:** `SKILL.md` de `/project`, `core/` completo, el esquema
+   de `stack.json`, y los stacks `fastapi` + `nestjs` (backend), `react-vite` + `nextjs` (frontend) y `aws-ecs`.
+   Hacer dos por tipo desde el principio obliga a que nada propio de un lenguaje se cuele en `core/` o en
+   `SKILL.md`.
+2. **Probar las cuatro combinaciones:** `/project react python`, `/project react nest`, `/project next python` y
+   `/project next nest`, cada una en una carpeta temporal, hasta `make up` y `GET /health` en 200, en macOS y en
+   Windows.
+3. **`dotnet`**, siguiendo "Agregar un stack nuevo". Si hace falta tocar `/project` o `core/` para que entre, el
+   motor no era genérico: se corrige ahí.
+4. **La segunda tanda.**
 
 Al terminar cada paso: `make config` para copiar la skill a `~/.claude/skills/`, agregar una línea al README
 (sección de skills) y commit en main sin co-author.
