@@ -202,7 +202,7 @@ config/skills/project/
 
 | Pieza | Contenido |
 |---|---|
-| `stack.json` | tipo, alias, lenguaje, imagen base de Docker, gestor de paquetes, ORM, puerto, comandos, variables de entorno, patrones de `.gitignore`, archivos que disparan una migración |
+| `stack.json` | tipo, alias, lenguaje, imagen base de Docker, gestor de paquetes, ORM, puerto, comandos, variables de entorno, patrones de `.gitignore`, archivos que disparan una migración, `versionCheck` (cómo leer la última versión en el registro) y `docs` (librerías a consultar en context7) |
 | `skills/` | la parte del stack de cada skill que le toca: un backend trae `backend-structure.md`, `migrations.md` y `docker.md`; un frontend, `frontend-structure.md` y `docker.md`; la infraestructura, `terraform.md` |
 | `template/` | el árbol que va dentro de `backend/`, `frontend/` o `infrastructure/`, con placeholders `{{PROJECT}}`, `{{PORT}}`, ... |
 
@@ -230,7 +230,9 @@ config/skills/project/
   },
   "env": ["DATABASE_URL", "LOG_LEVEL"],
   "gitignore": [".venv/", "__pycache__/", ".pytest_cache/"],
-  "migrationTriggers": ["src/persistency/models/**/*.py"]
+  "migrationTriggers": ["src/persistency/models/**/*.py"],
+  "versionCheck": "curl -s https://pypi.org/pypi/{{package}}/json",
+  "docs": ["fastapi", "sqlmodel", "alembic", "pydantic-settings"]
 }
 ```
 
@@ -268,8 +270,14 @@ todos, no un caso especial en la skill.
 1. **Leer el catálogo** (`stacks/*/*/stack.json`) y resolver los argumentos contra los alias. Lo que falte o no
    exista se pregunta todo junto una vez, listando los stacks disponibles.
 2. **Mostrar el árbol** que se va a crear, con los stacks resueltos, y esperar el OK.
-3. **Versiones:** consultar con context7 la versión estable actual de cada framework, librería e imagen, y fijarlas
-   exactas en los manifiestos de cada stack. Los templates no traen versiones.
+3. **Versiones**, con dos fuentes y cada una para lo suyo. Los templates no traen versiones.
+   - **Número exacto:** el registro de cada paquete, con el comando `versionCheck` del `stack.json`
+     (`npm view <pkg> version`, PyPI `https://pypi.org/pypi/<pkg>/json`, NuGet `dotnet package search <pkg>`,
+     etiquetas de Docker Hub para las imágenes). Es la fuente de verdad: se fija ese número exacto en el manifiesto.
+   - **Cómo se usa esa versión:** context7 (`resolve-library-id` + `query-docs`) para la documentación de la versión
+     elegida: sintaxis de configuración, APIs que cambiaron, opciones nuevas o eliminadas entre versiones mayores.
+     Si el template usa una API que esa versión ya no tiene, se corrige el template antes de seguir.
+   - Si las dos fuentes no coinciden en la versión mayor, se avisa y se usa la del registro.
 4. **Crear, en orden:**
    1. raíz desde `core/templates/`, llena con los `stack.json` elegidos;
    2. `backend/`, `frontend/` e `infrastructure/` desde el `template/` de cada stack;
