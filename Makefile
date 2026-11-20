@@ -13,9 +13,10 @@ endif
 # Override when not on PATH, e.g.  make test CLAUDE=/path/to/claude
 NODE   ?= node
 CLAUDE ?= claude
+export CLAUDE   # scripts/uninstall.js reads it
 
 .DEFAULT_GOAL := help
-.PHONY: help install dry-run config config-dry validate test notify-test update
+.PHONY: help install dry-run config config-dry validate test notify-test update uninstall uninstall-dry
 
 help:
 	$(info claude-setup - targets:)
@@ -27,6 +28,8 @@ help:
 	$(info   make test          run the mod tests)
 	$(info   make notify-test   send the two test notifications)
 	$(info   make update        git pull, then install)
+	$(info   make uninstall     remove every plugin, RTK's hook and our config: a clean Claude)
+	$(info   make uninstall-dry show what uninstall would remove, change nothing)
 	@exit 0
 
 install:
@@ -58,3 +61,9 @@ notify-test:
 update:
 	git pull --ff-only
 	$(INSTALL)
+
+uninstall:
+	$(NODE) scripts/uninstall.js
+
+uninstall-dry:
+	$(NODE) scripts/uninstall.js --dry-run

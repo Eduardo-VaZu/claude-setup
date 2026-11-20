@@ -29,6 +29,24 @@ try {
   }
   assert.deepStrictEqual(hooks.PreToolUse, [other], 'a hook that is not ours survives');
 
+  // 1b. Uninstalling removes only what we added, and keeps the user's own settings and lines.
+  const sp = path.join(dir, 'settings.json');
+  const mine = JSON.parse(fs.readFileSync(sp, 'utf8'));
+  mine.env.MY_VAR = '1';
+  mine.permissions.allow.push('Bash(make:*)');
+  fs.writeFileSync(sp, JSON.stringify(mine));
+  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), `${fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8')}\n# Mine\n`);
+  const missing = path.join(dir, 'no-such-cli');
+  run('scripts/uninstall.js', { CLAUDE: missing, RTK: missing });
+  const left = JSON.parse(fs.readFileSync(sp, 'utf8'));
+  assert.deepStrictEqual(left.env, { MY_VAR: '1' }, 'only our env keys go');
+  assert.deepStrictEqual(left.permissions, { allow: ['Bash(make:*)'] }, 'only our permission rules go');
+  assert.deepStrictEqual(left.hooks, { PreToolUse: [other] }, 'only our hooks go');
+  assert.ok(!left.statusLine, 'our status line goes');
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), '# Mine\n', 'the managed block goes, the user lines stay');
+  assert.ok(!fs.existsSync(path.join(dir, 'hooks')), 'copied hooks go');
+  run('scripts/apply-config.js');
+
   // 2. The same session ending twice (closed, then resumed and closed) logs one row;
   //    another session adds its own.
   const transcript = path.join(dir, 't.jsonl');

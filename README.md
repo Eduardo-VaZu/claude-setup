@@ -104,6 +104,7 @@ The same on every system; the Makefile picks `install.ps1` or `install.sh` by it
 | `make validate` | Validates the mods and the marketplace |
 | `make test` | Runs the mods' tests |
 | `make notify-test` | Sends the two test notifications |
+| `make uninstall` / `make uninstall-dry` | Removes every plugin, RTK's hook and this repo's config, leaving a clean Claude (or shows what it would remove) |
 
 If `node` or `claude` is not on PATH, pass its path: `make test CLAUDE=/path/to/claude`.
 
@@ -162,14 +163,9 @@ Plugins update themselves from their repos. Review the changes before moving to 
 ## Uninstall
 
 ```bash
-rtk init -g --uninstall
-claude plugin uninstall ponytail@ponytail
-claude plugin uninstall caveman@caveman
-claude plugin uninstall catppuccin@claude-themes
-claude plugin uninstall blast-radius@claude-code-mods
-claude plugin uninstall visual-review@claude-mods
-claude plugin uninstall catppuccin-desktop@claude-setup
-claude plugin uninstall session-files@claude-setup
-claude plugin uninstall secret-guard@claude-setup
+make uninstall-dry   # see what it would remove
+make uninstall       # clean Claude
 ```
-And the RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).
+It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md` and deletes the files `config/` copied. It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. Without `make`: `node scripts/uninstall.js [--dry-run]`.
+
+To also remove the RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).
