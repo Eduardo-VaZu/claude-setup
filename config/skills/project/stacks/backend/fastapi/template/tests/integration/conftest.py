@@ -19,7 +19,7 @@ def test_database() -> Iterator[None]:
         raise RuntimeError("TEST_DATABASE_URL must point at a database whose name ends in _test")
     # Settings are read lazily, so the app built below connects to the test database.
     os.environ["DATABASE_URL"] = url
-    config = Config(toml_file=str(ROOT / "pyproject.toml"))
+    config = Config(str(ROOT / "alembic.ini"))
     config.set_main_option("sqlalchemy.url", url)
     command.upgrade(config, "head")
     yield

@@ -1,6 +1,9 @@
 // What a handler throws. They know nothing about HTTP: the edge maps each kind to a status.
 export class DomainError extends Error {
-  override readonly name: string = new.target.name;
+  constructor(message: string) {
+    super(message);
+    this.name = this.constructor.name;
+  }
 }
 
 export class NotFoundError extends DomainError {}

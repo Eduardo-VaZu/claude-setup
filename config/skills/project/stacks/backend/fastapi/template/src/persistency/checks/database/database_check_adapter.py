@@ -13,6 +13,6 @@ class DatabaseCheckAdapter(DatabaseCheck):
         try:
             async with self._engine.connect() as connection:
                 await connection.execute(text("SELECT 1"))
-        except (SQLAlchemyError, OSError):
+        except SQLAlchemyError, OSError:
             return False
         return True

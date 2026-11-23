@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   // ui/ is shadcn's code, and the route tree is generated.
-  { ignores: ['dist/**', 'coverage/**', 'src/routeTree.gen.ts', 'src/components/ui/**'] },
+  { ignores: ['dist/**', 'coverage/**', 'src/routeTree.gen.ts', 'src/components/ui/**', 'eslint.config.mjs'] },
   // A rule cannot be switched off from the code it governs: an exception goes here, scoped to a path.
   { linterOptions: { noInlineConfig: true } },
   js.configs.recommended,

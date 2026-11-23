@@ -13,8 +13,8 @@
 
 - **Where:** `backend/src/migrations/versions/`. `env.py` reads the URL from the environment
   (`DATABASE_URL`, or the test database's when the integration suite runs it) and the metadata from
-  `src/persistency/models`. Configuration is `[tool.alembic]` in `pyproject.toml`; there is no
-  `alembic.ini`.
+  `src/persistency/models`. `backend/alembic.ini` only points at `src/migrations`; it is baked into
+  the image, so a change there needs `make build`.
 - **How it sees a model:** only through `models/__init__.py`. A model not imported there does not
   exist for autogenerate.
 - **`alembic check`** compares the models with the migrated database and fails on any difference,

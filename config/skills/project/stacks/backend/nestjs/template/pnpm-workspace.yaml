@@ -1,3 +1,4 @@
 # Settings only, not a workspace: pnpm runs a dependency's install script only when listed here.
 allowBuilds:
   "@swc/core": true
+  "@parcel/watcher": true

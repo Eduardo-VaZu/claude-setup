@@ -7,7 +7,8 @@ import { logLevelsFrom } from './config/logging/log-levels';
 
 async function bootstrap(): Promise<void> {
   const env = validateEnv(process.env);
-  const app = await NestFactory.create(AppModule, { logger: logLevelsFrom(env.LOG_LEVEL) });
+  const app = await NestFactory.create(AppModule);
+  app.useLogger(logLevelsFrom(env.LOG_LEVEL));
   app.enableShutdownHooks();
   await app.listen(env.PORT, '0.0.0.0');
 }

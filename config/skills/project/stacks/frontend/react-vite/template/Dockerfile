@@ -2,7 +2,9 @@
 FROM node:@@V_NODE@@-alpine AS tools
 # Node 25+ ships without corepack: pnpm comes from npm, pinned.
 RUN npm install --global pnpm@@@V_PNPM@@
-ENV CI=true
+# The router generator renames its temp file onto src/routeTree.gen.ts: both must be on the
+# mounted src/, or the rename crosses devices and fails (EXDEV).
+ENV CI=true TSR_TMP_DIR=/app/src/.tanstack-tmp
 WORKDIR /app
 
 FROM tools AS base

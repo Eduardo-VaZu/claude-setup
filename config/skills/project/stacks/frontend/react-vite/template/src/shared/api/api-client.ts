@@ -10,11 +10,13 @@ export async function apiRequest<TSchema extends z.ZodType>(
   schema: TSchema,
   init: RequestInit = {},
 ): Promise<z.infer<TSchema>> {
+  const headers = new Headers(init.headers);
+  if (!headers.has('content-type')) headers.set('content-type', 'application/json');
   let response: Response;
   try {
     response = await fetch(`${env.VITE_API_BASE_URL}${path}`, {
       ...init,
-      headers: { 'content-type': 'application/json', ...init.headers },
+      headers,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (cause) {

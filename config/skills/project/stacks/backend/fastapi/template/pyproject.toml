@@ -8,6 +8,8 @@ dependencies = [
     "fastapi==@@V_FASTAPI@@",
     "psycopg[binary]==@@V_PSYCOPG@@",
     "pydantic-settings==@@V_PYDANTIC_SETTINGS@@",
+    # [asyncio] brings greenlet, which the async engine needs.
+    "sqlalchemy[asyncio]==@@V_SQLALCHEMY@@",
     "sqlmodel==@@V_SQLMODEL@@",
     "uvicorn==@@V_UVICORN@@",
 ]
@@ -23,10 +25,6 @@ dev = [
 
 [tool.uv]
 package = false
-
-[tool.alembic]
-script_location = "%(here)s/src/migrations"
-prepend_sys_path = ["."]
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib"

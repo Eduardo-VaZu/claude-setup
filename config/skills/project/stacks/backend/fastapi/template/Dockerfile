@@ -21,6 +21,7 @@ CMD ["uvicorn", "src.main:app", "--reload", "--host", "0.0.0.0", "--port", "@@PO
 # Production: runtime dependencies only, no tests, not root.
 FROM base AS prod
 RUN uv sync --frozen --no-install-project --no-dev
+COPY alembic.ini ./
 COPY src ./src
 RUN find src -type d -name tests -prune -exec rm -rf {} + \
     && useradd --system --uid 10001 app

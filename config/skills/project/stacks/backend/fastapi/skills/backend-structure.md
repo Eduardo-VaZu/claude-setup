@@ -10,7 +10,8 @@ Python @@V_PYTHON@@ with uv @@V_UV@@ · FastAPI @@V_FASTAPI@@ · SQLModel @@V_SQ
 
 ```
 backend/
-  pyproject.toml              dependencies, ruff, pyright, pytest, alembic config
+  pyproject.toml              dependencies, ruff, pyright, pytest
+  alembic.ini                 points Alembic at src/migrations
   src/
     main.py                   bootstrap only: create_app() registers routers and error handlers
     config/                   settings.py (pydantic-settings), database.py (engine, session)

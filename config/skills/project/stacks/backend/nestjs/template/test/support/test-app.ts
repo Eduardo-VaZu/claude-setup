@@ -15,6 +15,11 @@ export async function createTestApp(): Promise<TestApp> {
   await app.init();
   await app.get(DataSource).runMigrations();
   const server: unknown = app.getHttpServer();
-  if (!(server instanceof Server)) throw new Error('the HTTP adapter did not expose a node:http Server');
+  if (!isServer(server)) throw new Error('the HTTP adapter did not expose a node:http Server');
   return { app, server };
+}
+
+// A guard narrows to Server with its default types; `instanceof` alone narrows to Server<any, any>.
+function isServer(value: unknown): value is Server {
+  return value instanceof Server;
 }

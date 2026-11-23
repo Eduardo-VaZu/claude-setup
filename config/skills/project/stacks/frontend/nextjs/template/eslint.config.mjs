@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   // ui/ is shadcn's code; next-env.d.ts and .next/ are generated.
-  { ignores: ['.next/**', 'coverage/**', 'next-env.d.ts', 'src/components/ui/**', 'postcss.config.mjs'] },
+  { ignores: ['.next/**', 'coverage/**', 'next-env.d.ts', 'src/components/ui/**', 'postcss.config.mjs', 'eslint.config.mjs'] },
   // A rule cannot be switched off from the code it governs: an exception goes here, scoped to a path.
   { linterOptions: { noInlineConfig: true } },
   js.configs.recommended,

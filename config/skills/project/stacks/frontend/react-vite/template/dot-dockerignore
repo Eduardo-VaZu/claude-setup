@@ -5,3 +5,4 @@ coverage
 *.log
 *.tsbuildinfo
 src/routeTree.gen.ts
+src/.tanstack-tmp

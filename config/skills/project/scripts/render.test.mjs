@@ -95,7 +95,7 @@ for (const { fe, be, terraform, ci } of combos) {
     const has = (rel) => all.includes(rel);
 
     for (const rel of ['Makefile', 'docker-compose.yml', '.env.example', '.env', '.gitignore', '.gitattributes', 'README.md', 'CLAUDE.md',
-      '.claude/settings.json', '.claude/launch.json', '.claude/hooks/project.json', 'docker/database/create-test-database.sh',
+      '.claude/settings.json', '.claude/launch.json', '.claude/hooks/project.json', 'docker/database/create-test-database.sql',
       'backend/Dockerfile', 'frontend/Dockerfile']) {
       assert.ok(has(rel), `${rel} exists`);
     }
