@@ -3,6 +3,7 @@
 //   - settings.json: deep-merged into the existing file (repo values win, arrays are unioned)
 //   - CLAUDE.md:     kept inside a managed block, so lines added by you or by RTK survive
 //   - hooks/, output-styles/, skills/, agents/, commands/: copied file by file
+//   - skills/project/: mirrored whole, so a file removed from the repo goes from ~/.claude too
 // Usage: node scripts/apply-config.js [--dry-run]
 
 'use strict';
@@ -132,7 +133,33 @@ function copyTree(name) {
   walk(from);
 }
 
+// Folders we own whole: what is no longer in the repo is deleted, so a renamed template
+// never lingers where a script would still find it.
+const MIRRORED = ['skills/project'];
+
+function prune(rel) {
+  const from = path.join(SRC, rel);
+  const to = path.join(DEST, rel);
+  if (!fs.existsSync(from) || !fs.existsSync(to)) return;
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, entry.name);
+      const twin = path.join(from, path.relative(to, abs));
+      if (entry.isDirectory()) {
+        walk(abs);
+        if (!DRY && fs.readdirSync(abs).length === 0) fs.rmdirSync(abs);
+        continue;
+      }
+      if (fs.existsSync(twin)) continue;
+      if (!DRY) fs.unlinkSync(abs);
+      log(`${path.relative(DEST, abs).split(path.sep).join('/')}: removed (no longer in the repo)`);
+    }
+  };
+  walk(to);
+}
+
 log(`Claude config dir: ${DEST}`);
 applySettings();
 applyClaudeMd();
 for (const dir of ['hooks', 'output-styles', 'skills', 'agents', 'commands']) copyTree(dir);
+for (const rel of MIRRORED) prune(rel);

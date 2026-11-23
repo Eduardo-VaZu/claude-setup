@@ -29,6 +29,19 @@ try {
   }
   assert.deepStrictEqual(hooks.PreToolUse, [other], 'a hook that is not ours survives');
 
+  // 1a. skills/project/ is mirrored: a file the repo no longer has is deleted on the next apply,
+  //     with the folders it leaves empty; the user's own skills stay.
+  const proj = path.join(dir, 'skills', 'project');
+  assert.ok(fs.existsSync(path.join(proj, 'SKILL.md')), 'the project skill is copied');
+  fs.mkdirSync(path.join(proj, 'old', 'deep'), { recursive: true });
+  fs.writeFileSync(path.join(proj, 'old', 'deep', 'stale.md'), 'x');
+  fs.mkdirSync(path.join(dir, 'skills', 'mine'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'skills', 'mine', 'SKILL.md'), 'x');
+  run('scripts/apply-config.js');
+  assert.ok(!fs.existsSync(path.join(proj, 'old')), 'a file no longer in the repo goes, with its empty folders');
+  assert.ok(fs.existsSync(path.join(proj, 'SKILL.md')), 'the repo files stay');
+  fs.rmSync(path.join(dir, 'skills', 'mine'), { recursive: true });
+
   // 1b. Uninstalling removes only what we added, and keeps the user's own settings and lines.
   const sp = path.join(dir, 'settings.json');
   const mine = JSON.parse(fs.readFileSync(sp, 'utf8'));
@@ -54,6 +67,7 @@ try {
   assert.ok(!('attribution' in left), 'our attribution setting goes');
   assert.strictEqual(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), '# Mine\n', 'the managed block goes, the user lines stay');
   assert.ok(!fs.existsSync(path.join(dir, 'hooks')), 'copied hooks go');
+  assert.ok(!fs.existsSync(path.join(dir, 'skills')), 'the skills tree goes whole, nested folders included');
   assert.ok(!fs.existsSync(path.join(dir, '.caveman-active')) && !fs.existsSync(path.join(dir, 'xdg', 'ponytail')), 'plugin state goes');
   run('scripts/apply-config.js');
 

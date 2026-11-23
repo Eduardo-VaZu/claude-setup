@@ -1,0 +1,82 @@
+---
+name: project
+description: Create a new full-stack project (backend, frontend, Docker, migrations, optional Terraform, CI) with its own Claude skills, for any stack in the catalog.
+argument-hint: <frontend> <backend> [name] [--terraform] [--no-ci]
+disable-model-invocation: true
+---
+# /project
+
+Arguments: `$ARGUMENTS`
+
+Creates `./<name>/` from the catalog in `${CLAUDE_SKILL_DIR}/stacks/`. A script writes every file;
+you ask, check versions, verify and summarise. Nothing about a language lives in this file: what a
+stack needs comes from its `stack.json`.
+
+The script: `node "${CLAUDE_SKILL_DIR}/scripts/render.mjs" ...` (below as `render`).
+
+## Rules
+
+- **Never write a project file by hand.** `render` creates them all in one call. If verification
+  fails, fix the generated project to finish this run, and report the failure as a kit bug.
+- **Never read or print `.env`** (it holds a generated password). Compare env files by key names only.
+- Skeleton only, no domain. A `Foo` example only if the user asks for one.
+- Commands must work on Windows and macOS: everything goes through `make`, which runs in containers.
+
+## 1. Resolve the arguments
+
+Run `render catalog`. Map each argument to a stack by its aliases (order does not matter: an alias
+belongs to one kind); what is not an alias or an option is the name. If the frontend, the backend
+or the name is missing or unknown, list the stacks with their aliases and ask for everything
+missing **in one question**. Options: `--terraform` (adds `infrastructure/`), `--no-ci`.
+
+Stop if `./<name>/` exists and is not empty.
+
+## 2. Versions
+
+Run `render check-versions <frontend> <backend>` (add the infrastructure stack's name with
+`--terraform`). Each row has `tested`, `latest`, `newer`, `major`, and maybe `hold` (why it is pinned).
+
+- Nothing newer, or only rows with a `hold`: use the tested versions.
+- Newer versions: show a table (stack, package, tested, latest, major?) and ask whether to update.
+  The default is the tested versions.
+- If the user picks a new **major**, look up its breaking changes with context7
+  (`resolve-library-id`, then `query-docs` with the row's `docs` libraries), and say whether the
+  templates use anything that version removed. Write the chosen versions to a JSON file in the
+  scratchpad, shaped `{ "<stack>": { "<key>": "<version>" } }`, and pass it as `--versions <file>`.
+  That run uses an untested version: say so in the final summary.
+
+## 3. Show the plan and wait
+
+Run `render <args> --dry-run` and show the tree with the stacks and versions. Wait for the OK.
+
+## 4. Create
+
+`render <frontend> <backend> <name> [--terraform] [--no-ci] [--versions <file>]` (one call; the
+permission prompt here is expected). It prints the files it created, never their contents.
+
+## 5. Build
+
+In `./<name>/`: `make lock` (writes the lockfiles in containers), then `make build`.
+
+## 6. Verify, in order
+
+`make lint` → `make typecheck` → `make test-unit` → `make up` → `GET http://localhost:<BACKEND_HOST_PORT>/health`
+answers 200 (retry for up to a minute while it starts; the port is in the README) → `make test-int`
+→ `make migration-check` → with `--terraform`, `make infra-validate`.
+
+If a step fails: read the output, fix it in the generated project, rerun from that step, and list
+the failure in the summary as a bug to fix in the kit (claude-setup).
+
+## 7. First commit
+
+`git init`, `git add -A`, `git commit -m "Create <name> with /project"` with no co-author line. The
+lockfiles go in this commit. Then `make down`.
+
+## 8. Summary
+
+- What was created (stacks, with or without Terraform and CI) and the versions used, marking any
+  untested one.
+- Frontend and backend URLs from the README.
+- Which project skill to read for what: `backend-structure`, `frontend-structure`, `migrations`,
+  `docker`, and `terraform` when present.
+- Any step that failed and how it was fixed (a kit bug to report).

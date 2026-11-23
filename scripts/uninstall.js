@@ -155,10 +155,21 @@ function removeCopiedFiles() {
     if (!DRY) fs.unlinkSync(to);
     log(`${rel.split(path.sep).join('/')}: removed`);
   }
+  // skills/project/ is ours whole: files an older checkout copied go with it.
+  const project = path.join(DEST, 'skills', 'project');
+  if (fs.existsSync(project)) {
+    if (!DRY) fs.rmSync(project, { recursive: true, force: true });
+    log('skills/project/: removed');
+  }
   if (DRY) return;
+  // Empty folders go bottom-up, so a tree the files above left empty goes whole.
+  const removeEmpty = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) if (e.isDirectory()) removeEmpty(path.join(dir, e.name));
+    if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir);
+  };
   for (const d of ['hooks', 'output-styles', 'skills', 'agents', 'commands']) {
     const abs = path.join(DEST, d);
-    if (fs.existsSync(abs) && fs.readdirSync(abs).length === 0) fs.rmdirSync(abs);
+    if (fs.existsSync(abs)) removeEmpty(abs);
   }
 }
 
