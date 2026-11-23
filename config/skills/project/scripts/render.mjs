@@ -390,7 +390,8 @@ export function render(opts, catalog) {
   values.MAKE_TARGETS = fill(values.MAKE_TARGETS, values, 'make targets');
   Object.assign(values, bmadBlocks(opts.bmad));
   values.COMPOSE_SERVICES = composeServices(stacks, values) + (opts.bmad ? `\n\n${BMAD_SERVICE}` : '');
-  values.GITIGNORE = gitignore(catalog.kit, stacks);
+  // BMAD's personal overrides (user name, languages) stay local.
+  values.GITIGNORE = gitignore(catalog.kit, stacks) + (opts.bmad ? '\n_bmad/**/config.user.toml' : '');
   values.SETTINGS_DENY = settingsDeny(stacks);
   values.CI_JOBS = fill(ciJobs(stacks), values, 'ci jobs');
   values.TERRAFORM_SKILL = opts.terraform ? '- `terraform`: everything in `infrastructure/`, and deploys.' : '- No `terraform` skill: this project has no infrastructure folder.';

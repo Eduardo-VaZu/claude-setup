@@ -158,6 +158,7 @@ for (const { fe, be, terraform, ci, bmad } of combos) {
     assert.equal(/^bmad:/m.test(makefile), bmad, 'make bmad only with --bmad');
     if (bmad) assert.match(makefile, /bmad-method@latest install .*--modules bmm --tools claude-code/, 'latest BMAD, bmm only, for Claude Code');
     assert.equal(fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8').includes('_bmad/'), bmad, 'CLAUDE.md names BMAD only with --bmad');
+    assert.equal(fs.readFileSync(path.join(root, '.gitignore'), 'utf8').includes('_bmad/**/config.user.toml'), bmad, 'BMAD personal config ignored only with --bmad');
   });
 }
 
