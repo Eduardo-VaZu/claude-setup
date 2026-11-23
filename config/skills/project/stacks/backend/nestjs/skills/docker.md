@@ -8,4 +8,4 @@
 - `make lock` runs `pnpm install --lockfile-only`, `make add-backend pkg=x` runs
   `pnpm add --lockfile-only x` (`pkg="-D x"` for a dev dependency) in `backend-tools`. Then `make build`.
 - Compose mounts `backend/src` and `backend/test`. `package.json`, the lockfile, `tsconfig*.json`,
-  `nest-cli.json`, `eslint.config.mjs` and the Jest configs are in the image: `make build` after a change.
+  `nest-cli.json`, `eslint.config.mjs` and the Vitest configs are in the image: `make build` after a change.

@@ -1,4 +1,4 @@
-import { isServer, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+import { environmentManager, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 const messageOf = (error: Error): string => error.message || 'Something went wrong.';
@@ -26,7 +26,7 @@ let browserClient: QueryClient | undefined;
 // A new client per request on the server (a shared one would leak cache between users), one
 // for the whole session in the browser.
 export function getQueryClient(): QueryClient {
-  if (isServer) return createQueryClient();
+  if (environmentManager.isServer()) return createQueryClient();
   browserClient ??= createQueryClient();
   return browserClient;
 }

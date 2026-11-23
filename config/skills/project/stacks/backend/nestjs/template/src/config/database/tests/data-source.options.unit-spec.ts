@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { buildDataSourceOptions } from '../data-source.options';
 
 describe('buildDataSourceOptions', () => {

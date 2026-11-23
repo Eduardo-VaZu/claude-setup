@@ -63,7 +63,7 @@
     "beside": [
       "tests/{stem}.unit-spec.ts"
     ],
-    "runFile": "pnpm exec jest -c jest.config.js {file}"
+    "runFile": "pnpm exec vitest run -c vitest.config.mts {file}"
   },
   "env": [
     {
@@ -92,7 +92,7 @@
   "generated": [],
   "rules": [
     "No `any` and no casts that launder it (`no-explicit-any`, `no-unsafe-*`, `no-unsafe-type-assertion`): validate untyped data with Zod. `noInlineConfig` is on, so `eslint-disable` comments do nothing; `@ts-ignore` and `@ts-expect-error` are errors.",
-    "`synchronize` stays `false`. Imports are relative: the TypeORM CLI and Jest load the code without any alias resolver."
+    "`synchronize` stays `false`. Imports are relative: the TypeORM CLI and Vitest load the code without any alias resolver."
   ],
   "versions": {
     "node": {
@@ -168,22 +168,17 @@
       "version": "7.8.2",
       "registry": "npm"
     },
-    "jest": {
-      "version": "30.5.2",
+    "vitest": {
+      "version": "5.1.1",
       "registry": "npm",
       "docs": [
-        "jest"
+        "vitest"
       ]
     },
-    "types_jest": {
-      "version": "30.0.0",
+    "unplugin_swc": {
+      "version": "2.0.0",
       "registry": "npm",
-      "package": "@types/jest"
-    },
-    "swc_jest": {
-      "version": "0.2.39",
-      "registry": "npm",
-      "package": "@swc/jest"
+      "package": "unplugin-swc"
     },
     "swc_core": {
       "version": "1.16.22",

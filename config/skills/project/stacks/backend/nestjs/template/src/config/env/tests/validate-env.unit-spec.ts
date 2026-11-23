@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { validateEnv } from '../validate-env';
 
 const url = 'postgres://database:5432/app';

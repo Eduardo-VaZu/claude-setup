@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { BusinessRuleError, ConflictError, DomainError, NotFoundError } from '../../../shared/domain/domain-error';
 import { statusFor } from '../domain-error.status';
 

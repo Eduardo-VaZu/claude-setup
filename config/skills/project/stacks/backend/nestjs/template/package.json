@@ -9,8 +9,8 @@
     "start:prod": "node dist/main.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test --max-warnings 0",
-    "test:unit": "jest -c jest.config.js",
-    "test:int": "jest -c jest.int.config.js --runInBand",
+    "test:unit": "vitest run -c vitest.config.mts",
+    "test:int": "vitest run -c vitest.int.config.mts",
     "typeorm": "typeorm",
     "migration:run": "nest build && typeorm migration:run -d dist/config/database/data-source.js",
     "migration:revert": "nest build && typeorm migration:revert -d dist/config/database/data-source.js",
@@ -35,15 +35,14 @@
     "@nestjs/cli": "@@V_NESTJS_CLI@@",
     "@nestjs/testing": "@@V_NESTJS@@",
     "@swc/core": "@@V_SWC_CORE@@",
-    "@swc/jest": "@@V_SWC_JEST@@",
-    "@types/jest": "@@V_TYPES_JEST@@",
     "@types/node": "@@V_TYPES_NODE@@",
     "@types/supertest": "@@V_TYPES_SUPERTEST@@",
     "eslint": "@@V_ESLINT@@",
     "globals": "@@V_GLOBALS@@",
-    "jest": "@@V_JEST@@",
     "supertest": "@@V_SUPERTEST@@",
     "typescript": "@@V_TYPESCRIPT@@",
-    "typescript-eslint": "@@V_TYPESCRIPT_ESLINT@@"
+    "typescript-eslint": "@@V_TYPESCRIPT_ESLINT@@",
+    "unplugin-swc": "@@V_UNPLUGIN_SWC@@",
+    "vitest": "@@V_VITEST@@"
   }
 }

@@ -91,7 +91,7 @@ Además, de la misma revisión:
 ## Implementación (2026-11-23): lo que cambió respecto del plan
 
 Decisiones de la fase 1 (aprobadas): tests unitarios de FastAPI junto al código (`src/**/tests/`);
-Nest con Jest + `@swc/jest`; `docker.md` de cada stack describe solo su servicio; `<db>_test` lo crea un
+Nest con Jest + `@swc/jest` (cambiado a Vitest en la fase 3, ver abajo); `docker.md` de cada stack describe solo su servicio; `<db>_test` lo crea un
 script de init de Postgres; `make lock`, `make add-<carpeta> pkg=...` y `guard-install` que bloquea los
 gestores de paquetes en el host; prefijo `dot-` para todo el kit; `.claude/launch.json` generado; sin
 skill `troubleshooting` (sus trampas viven en la sección "Traps" de cada skill).
@@ -105,8 +105,9 @@ Lo que obligó la práctica:
 - **pnpm 12 falla si una dependencia tiene script de instalación no aprobado:** cada proyecto Node trae un
   `pnpm-workspace.yaml` solo con `allowBuilds`.
 - **TypeScript 6.0.3, no 7:** typescript-eslint 8 soporta `< 6.1` (queda como `hold` en `stack.json`).
-- **Nest 12 publica paquetes solo ESM:** el proyecto sigue en CommonJS y los carga con `require(esm)`;
-  Jest lo soporta desde Node 24.9.
+- **Nest 12 publica paquetes solo ESM:** la app sigue en CommonJS y los carga con `require(esm)` de Node,
+  pero Jest 30 no pudo (`Must use import to load ES Module`, aun en Node 26). Los tests de Nest usan
+  **Vitest + `unplugin-swc`** (aprobado el 2026-11-23), que es lo que Nest 12 recomienda para ESM.
 - **Puertos:** Nest en 3001 para no chocar con Next en 3000.
 - **Clases base (repositorio, unit of work, handler) en las skills, no en el template:** el esqueleto no
   tiene recursos y una carpeta vacía o un unit of work sin repositorios no tiene sentido. El template trae
@@ -117,6 +118,20 @@ Lo que obligó la práctica:
   CloudFront Function; con hosting `server`, el resto llega al ALB con un header secreto que una regla del
   listener manda al frontend.
 - **Versiones por stack** en vez de globales, con `check-versions` en `render.mjs`.
+
+Lo que corrigió la fase 3 (las cuatro combinaciones, de punta a punta en macOS):
+
+- **`<db>_test` con un `.sql` y `\gexec`**, no un `.sh`: Docker Desktop marca el script como ejecutable y
+  Postgres falla al ejecutarlo. El SQL toma el nombre con `current_database()`.
+- **Alembic necesita `alembic.ini`** (con `path_separator = os`): la CLI no lee `[tool.alembic]` solo.
+- **`sqlalchemy[asyncio]`** fijado en el backend Python: sin `greenlet` el motor async no arranca.
+- **`TSR_TMP_DIR` dentro de `src/`**: el generador de rutas de TanStack mueve su temporal sobre
+  `routeTree.gen.ts`, y entre la imagen y el `src` montado falla con `EXDEV`.
+- **pnpm 12 `minimumReleaseAge`**: `make lock` agrega solo las excepciones de versiones recién publicadas a
+  `pnpm-workspace.yaml`; ese archivo es del proyecto y se commitea con el lockfile. `@parcel/watcher` va en
+  `allowBuilds`.
+- Reglas nuevas de typescript-eslint (`no-unsafe-class-instance-assignment`, `no-misused-spread`),
+  `environmentManager.isServer()` de TanStack Query y los valores que Next 16 exige en `tsconfig.json`.
 
 ## Origen: qué hay en cada proyecto
 
@@ -225,7 +240,7 @@ Las mismas capas en todos; cambian el lenguaje, los nombres y las herramientas.
 | Errores de dominio | `src/shared/domain/` | `src/shared/domain/` | `Domain/Exceptions/` |
 | Migraciones | Alembic, `src/alembic/versions/` | TypeORM, `src/migrations/` | EF Core, `Persistence/Migrations/` |
 | Lint / tipos | ruff / pyright | ESLint / tsc | analizadores de .NET / compilador |
-| Tests | pytest: `tests/unit/`, `tests/integration/` | Jest o Vitest: `*.unit-spec.ts` en `tests/`, `test/*.int-spec.ts` | xUnit, proyecto `Tests/` |
+| Tests | pytest: `src/**/tests/test_*.py`, `tests/integration/` | Vitest: `*.unit-spec.ts` en `tests/`, `test/*.int-spec.ts` | xUnit, proyecto `Tests/` |
 
 ### Qué pone cada stack dentro de `frontend/`
 

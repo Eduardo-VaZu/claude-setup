@@ -3,11 +3,12 @@
 ### Stack and versions
 
 Node @@V_NODE@@ with pnpm @@V_PNPM@@ · NestJS @@V_NESTJS@@ (+ `@nestjs/cqrs` @@V_NESTJS_CQRS@@) · TypeORM @@V_TYPEORM@@ on `pg` ·
-Zod @@V_ZOD@@ · TypeScript @@V_TYPESCRIPT@@ · Jest @@V_JEST@@ with `@swc/jest` · ESLint @@V_ESLINT@@ + typescript-eslint
+Zod @@V_ZOD@@ · TypeScript @@V_TYPESCRIPT@@ · Vitest @@V_VITEST@@ with `unplugin-swc` · ESLint @@V_ESLINT@@ + typescript-eslint
 @@V_TYPESCRIPT_ESLINT@@ (`strictTypeChecked`).
 
-Nest @@V_NESTJS@@ ships ESM-only packages; this project stays CommonJS and loads them through Node's
-`require(esm)`, which Jest supports from Node 24.9.
+Nest @@V_NESTJS@@ ships ESM-only packages. The app stays CommonJS and loads them through Node's
+`require(esm)`; the tests run in Vitest, which loads ESM natively (Jest cannot), with SWC compiling
+the decorator metadata Nest's DI reads.
 
 ### Tree
 
@@ -41,7 +42,7 @@ backend/
 ```
 
 `use-cases/`, `repositories/`, `transactions/` and `models/` do not exist yet: the first resource
-creates them. **Imports are relative everywhere**: the TypeORM CLI and Jest load the code with no
+creates them. **Imports are relative everywhere**: the TypeORM CLI and Vitest load the code with no
 alias resolver.
 
 ### Names
@@ -209,12 +210,13 @@ default. A new variable: a key in the schema, in `.env.example` and in the backe
 
 ### Tests
 
-- Unit: `make test-unit` runs `jest -c jest.config.js` on `src/**/tests/*.unit-spec.ts`.
-- Integration: `make test-int` runs `jest -c jest.int.config.js --runInBand` on `test/**/*.int-spec.ts`.
+- Unit: `make test-unit` runs `vitest run -c vitest.config.mts` on `src/**/tests/*.unit-spec.ts`.
+  Import `describe`, `it`, `expect` from `vitest`: there are no globals.
+- Integration: `make test-int` runs `vitest run -c vitest.int.config.mts` on `test/**/*.int-spec.ts`,
+  one file at a time (`fileParallelism: false`).
   `test/support/env.ts` points the app at `<DB_NAME>_test` (and refuses anything else);
   `createTestApp()` boots the real `AppModule`, runs the migrations and returns a `node:http`
   server for supertest. Read a response body as `unknown` and validate it with its Zod schema.
-- Never `await expect(...).rejects` on a value typed `any`: assign to `unknown` first.
 
 ### Adding `Foo`, concretely
 
