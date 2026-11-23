@@ -1,0 +1,41 @@
+  # One-shot: applies the pending migrations, then exits; the backend waits for it.
+  migrations:
+    build:
+      context: ./backend
+      target: dev
+    command: ["alembic", "upgrade", "head"]
+    environment: &backend-env
+      DATABASE_URL: postgresql+psycopg://${DB_USER:?set DB_USER in .env}:${DB_PASSWORD:?set DB_PASSWORD in .env}@database:5432/${DB_NAME:?set DB_NAME in .env}
+      TEST_DATABASE_URL: postgresql+psycopg://${DB_USER:?set DB_USER in .env}:${DB_PASSWORD:?set DB_PASSWORD in .env}@database:5432/${DB_NAME:?set DB_NAME in .env}_test
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    # Mounted so `up` applies the migrations on disk, not the ones frozen in the image.
+    volumes: &backend-volumes
+      - ./backend/src:/app/src
+      - ./backend/tests:/app/tests
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: ./backend
+      target: dev
+    environment: *backend-env
+    volumes: *backend-volumes
+    ports:
+      - "${BACKEND_PORT:-@@PORT@@}:@@PORT@@"
+    depends_on:
+      database:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+
+  # For make lock / make add-backend: uv with the whole folder mounted, no lockfile needed yet.
+  backend-tools:
+    build:
+      context: ./backend
+      target: tools
+    profiles: [tools]
+    volumes:
+      - ./backend:/app

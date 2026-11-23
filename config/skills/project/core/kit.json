@@ -1,0 +1,14 @@
+{
+  "_comment": "What every project shares, whatever its stacks: the database, the CI action versions, the root .env keys and .gitignore lines.",
+  "versions": {
+    "postgres": { "version": "19", "registry": "dockerhub", "package": "library/postgres", "docs": ["postgresql"] },
+    "actions_checkout": { "version": "7", "registry": "github", "package": "actions/checkout" }
+  },
+  "env": [
+    { "key": "DB_USER", "example": "app", "comment": "Database role, created when the database volume is empty (make clean to recreate it)" },
+    { "key": "DB_PASSWORD", "example": "changeme", "secret": true, "comment": "Database password. /project generates one in .env; .env.example keeps the placeholder" },
+    { "key": "DB_NAME", "example": "@@DB_NAME@@", "comment": "Database name. The integration tests use <DB_NAME>_test, created beside it" },
+    { "key": "DB_PORT", "example": "5433", "comment": "Host port of the database, for a local client (psql, DBeaver)" }
+  ],
+  "gitignore": [".env", "*.tfstate", "*.tfstate.*", "*.tfvars", "!*.tfvars.example", ".terraform/", ".terraform-validate/", ".claude/settings.local.json", ".DS_Store", "Thumbs.db"]
+}

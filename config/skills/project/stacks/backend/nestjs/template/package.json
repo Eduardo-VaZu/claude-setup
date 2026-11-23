@@ -1,0 +1,49 @@
+{
+  "name": "@@PROJECT_SLUG@@-backend",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@@@V_PNPM@@",
+  "scripts": {
+    "build": "nest build",
+    "start:dev": "nest start --watch",
+    "start:prod": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src test --max-warnings 0",
+    "test:unit": "jest -c jest.config.js",
+    "test:int": "jest -c jest.int.config.js --runInBand",
+    "typeorm": "typeorm",
+    "migration:run": "nest build && typeorm migration:run -d dist/config/database/data-source.js",
+    "migration:revert": "nest build && typeorm migration:revert -d dist/config/database/data-source.js",
+    "migration:show": "nest build && typeorm migration:show -d dist/config/database/data-source.js",
+    "migration:generate": "nest build && typeorm migration:generate -d dist/config/database/data-source.js",
+    "migration:check": "nest build && typeorm migration:generate --check -d dist/config/database/data-source.js src/migrations/Check"
+  },
+  "dependencies": {
+    "@nestjs/common": "@@V_NESTJS@@",
+    "@nestjs/core": "@@V_NESTJS@@",
+    "@nestjs/cqrs": "@@V_NESTJS_CQRS@@",
+    "@nestjs/platform-express": "@@V_NESTJS@@",
+    "@nestjs/typeorm": "@@V_NESTJS_TYPEORM@@",
+    "pg": "@@V_PG@@",
+    "reflect-metadata": "@@V_REFLECT_METADATA@@",
+    "rxjs": "@@V_RXJS@@",
+    "typeorm": "@@V_TYPEORM@@",
+    "zod": "@@V_ZOD@@"
+  },
+  "devDependencies": {
+    "@eslint/js": "@@V_ESLINT_JS@@",
+    "@nestjs/cli": "@@V_NESTJS_CLI@@",
+    "@nestjs/testing": "@@V_NESTJS@@",
+    "@swc/core": "@@V_SWC_CORE@@",
+    "@swc/jest": "@@V_SWC_JEST@@",
+    "@types/jest": "@@V_TYPES_JEST@@",
+    "@types/node": "@@V_TYPES_NODE@@",
+    "@types/supertest": "@@V_TYPES_SUPERTEST@@",
+    "eslint": "@@V_ESLINT@@",
+    "globals": "@@V_GLOBALS@@",
+    "jest": "@@V_JEST@@",
+    "supertest": "@@V_SUPERTEST@@",
+    "typescript": "@@V_TYPESCRIPT@@",
+    "typescript-eslint": "@@V_TYPESCRIPT_ESLINT@@"
+  }
+}

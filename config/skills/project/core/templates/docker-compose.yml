@@ -1,0 +1,29 @@
+# Everything runs here, through make. Values come from the root .env: required ones are
+# written ${VAR:?...}, so a missing key stops `up` naming it instead of starting half-configured.
+name: @@PROJECT_SLUG@@
+
+services:
+  database:
+    image: postgres:@@V_POSTGRES@@-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:?set DB_USER in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      POSTGRES_DB: ${DB_NAME:?set DB_NAME in .env}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      # Postgres 18+ keeps its data under /var/lib/postgresql/<major>/: mount the parent.
+      - database-data:/var/lib/postgresql
+      - ./docker/database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+      start_interval: 1s
+
+@@COMPOSE_SERVICES@@
+
+volumes:
+  database-data:

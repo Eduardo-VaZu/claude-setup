@@ -1,0 +1,232 @@
+{
+  "kind": "backend",
+  "name": "nestjs",
+  "title": "NestJS, TypeORM and Zod on Node, with pnpm",
+  "aliases": [
+    "nest",
+    "nestjs",
+    "node"
+  ],
+  "language": "typescript",
+  "service": "backend",
+  "port": 3001,
+  "hostPort": 3001,
+  "packages": {
+    "manager": "pnpm",
+    "lock": "pnpm install --lockfile-only",
+    "add": "pnpm add --lockfile-only $(pkg)",
+    "hostPattern": "\\b(?:pnpm|npm|yarn|bun)\\s+(?:add|install|i|remove|rm|update|up|ci)\\b"
+  },
+  "targets": {
+    "lint": {
+      "run": "pnpm lint",
+      "help": "lint"
+    },
+    "typecheck": {
+      "run": "pnpm typecheck",
+      "help": "typecheck"
+    },
+    "test-unit": {
+      "run": "pnpm test:unit",
+      "help": "unit tests, no database"
+    },
+    "test-int": {
+      "run": "pnpm test:int",
+      "deps": true,
+      "help": "integration tests against <DB_NAME>_test"
+    },
+    "migrate": {
+      "run": "pnpm migration:run",
+      "deps": true,
+      "help": "apply pending migrations"
+    },
+    "migration-generate": {
+      "run": "pnpm migration:run && pnpm migration:generate src/migrations/$(name)",
+      "deps": true,
+      "requires": "name",
+      "help": "diff the entities against the database: make migration-generate name=AddFoo"
+    },
+    "migration-check": {
+      "run": "pnpm migration:run && pnpm migration:check",
+      "deps": true,
+      "help": "fail if an entity change has no migration"
+    }
+  },
+  "tests": {
+    "source": "src/",
+    "extensions": [
+      ".ts"
+    ],
+    "isTest": [
+      "*.unit-spec.ts"
+    ],
+    "beside": [
+      "tests/{stem}.unit-spec.ts"
+    ],
+    "runFile": "pnpm exec jest -c jest.config.js {file}"
+  },
+  "env": [
+    {
+      "key": "BACKEND_PORT",
+      "example": "3001",
+      "comment": "Host port of the backend"
+    },
+    {
+      "key": "LOG_LEVEL",
+      "example": "log",
+      "comment": "Backend log level: error, warn, log, debug or verbose"
+    }
+  ],
+  "gitignore": [
+    "node_modules/",
+    "dist/",
+    "coverage/",
+    "*.tsbuildinfo"
+  ],
+  "migrationTriggers": [
+    "src/persistency/models/**/*.entity.ts"
+  ],
+  "exports": {
+    "database_url_scheme": "postgres"
+  },
+  "generated": [],
+  "rules": [
+    "No `any` and no casts that launder it (`no-explicit-any`, `no-unsafe-*`, `no-unsafe-type-assertion`): validate untyped data with Zod. `noInlineConfig` is on, so `eslint-disable` comments do nothing; `@ts-ignore` and `@ts-expect-error` are errors.",
+    "`synchronize` stays `false`. Imports are relative: the TypeORM CLI and Jest load the code without any alias resolver."
+  ],
+  "versions": {
+    "node": {
+      "version": "26",
+      "registry": "dockerhub",
+      "package": "library/node",
+      "docs": [
+        "node.js"
+      ]
+    },
+    "pnpm": {
+      "version": "12.23.0",
+      "registry": "npm",
+      "docs": [
+        "pnpm"
+      ]
+    },
+    "typescript": {
+      "version": "6.0.3",
+      "registry": "npm",
+      "hold": "typescript-eslint 8.x supports TypeScript < 6.1; TypeScript 7 also drops the compiler API ts tooling relies on",
+      "docs": [
+        "typescript"
+      ]
+    },
+    "nestjs": {
+      "version": "12.6.0",
+      "registry": "npm",
+      "package": "@nestjs/core",
+      "docs": [
+        "nestjs"
+      ]
+    },
+    "nestjs_cli": {
+      "version": "12.0.15",
+      "registry": "npm",
+      "package": "@nestjs/cli"
+    },
+    "nestjs_cqrs": {
+      "version": "12.1.3",
+      "registry": "npm",
+      "package": "@nestjs/cqrs"
+    },
+    "nestjs_typeorm": {
+      "version": "12.0.3",
+      "registry": "npm",
+      "package": "@nestjs/typeorm"
+    },
+    "typeorm": {
+      "version": "1.1.3",
+      "registry": "npm",
+      "docs": [
+        "typeorm"
+      ]
+    },
+    "pg": {
+      "version": "8.23.1",
+      "registry": "npm"
+    },
+    "zod": {
+      "version": "4.6.7",
+      "registry": "npm",
+      "docs": [
+        "zod"
+      ]
+    },
+    "reflect_metadata": {
+      "version": "0.2.2",
+      "registry": "npm",
+      "package": "reflect-metadata"
+    },
+    "rxjs": {
+      "version": "7.8.2",
+      "registry": "npm"
+    },
+    "jest": {
+      "version": "30.5.2",
+      "registry": "npm",
+      "docs": [
+        "jest"
+      ]
+    },
+    "types_jest": {
+      "version": "30.0.0",
+      "registry": "npm",
+      "package": "@types/jest"
+    },
+    "swc_jest": {
+      "version": "0.2.39",
+      "registry": "npm",
+      "package": "@swc/jest"
+    },
+    "swc_core": {
+      "version": "1.16.22",
+      "registry": "npm",
+      "package": "@swc/core"
+    },
+    "supertest": {
+      "version": "7.3.2",
+      "registry": "npm"
+    },
+    "types_supertest": {
+      "version": "7.2.1",
+      "registry": "npm",
+      "package": "@types/supertest"
+    },
+    "types_node": {
+      "version": "26.6.6",
+      "registry": "npm",
+      "package": "@types/node"
+    },
+    "eslint": {
+      "version": "10.15.0",
+      "registry": "npm",
+      "docs": [
+        "eslint"
+      ]
+    },
+    "eslint_js": {
+      "version": "10.0.1",
+      "registry": "npm",
+      "package": "@eslint/js"
+    },
+    "typescript_eslint": {
+      "version": "8.74.0",
+      "registry": "npm",
+      "package": "typescript-eslint",
+      "docs": [
+        "typescript-eslint"
+      ]
+    },
+    "globals": {
+      "version": "17.14.0",
+      "registry": "npm"
+    }
+  }
+}

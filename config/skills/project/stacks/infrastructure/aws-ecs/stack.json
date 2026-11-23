@@ -1,0 +1,47 @@
+{
+  "kind": "infrastructure",
+  "name": "aws-ecs",
+  "title": "Terraform for AWS: ECS Fargate, RDS, ALB and CloudFront",
+  "aliases": [],
+  "language": "hcl",
+  "service": "terraform",
+  "dir": "infrastructure",
+  "targets": {
+    "infra-validate": {
+      "run": "terraform fmt -check -recursive && TF_DATA_DIR=/tmp/tf-bootstrap terraform -chdir=bootstrap init -backend=false -input=false && TF_DATA_DIR=/tmp/tf-bootstrap terraform -chdir=bootstrap validate && TF_DATA_DIR=/tmp/tf-prod terraform -chdir=environments/prod init -backend=false -input=false && TF_DATA_DIR=/tmp/tf-prod terraform -chdir=environments/prod validate",
+      "help": "terraform fmt -check and validate, no cloud access needed"
+    },
+    "infra-bootstrap": {
+      "run": "terraform -chdir=bootstrap init -input=false && terraform -chdir=bootstrap apply",
+      "help": "create the state bucket, once"
+    },
+    "infra-init": {
+      "run": "terraform -chdir=environments/prod init -reconfigure -input=false -backend-config=bucket=$(bucket) -backend-config=key=@@PROJECT_SLUG@@/prod/terraform.tfstate -backend-config=use_lockfile=true",
+      "requires": "bucket",
+      "help": "connect prod to its state: make infra-init bucket=<state bucket>"
+    },
+    "infra-plan": {
+      "run": "terraform -chdir=environments/prod plan",
+      "help": "what Terraform would change in prod"
+    },
+    "infra-apply": {
+      "run": "terraform -chdir=environments/prod apply",
+      "help": "apply prod, after reviewing the plan"
+    }
+  },
+  "env": [
+    { "key": "AWS_REGION", "example": "us-east-1", "comment": "AWS region of the infrastructure and of its state bucket" },
+    { "key": "AWS_PROFILE", "example": "default", "comment": "AWS CLI profile Terraform uses (from ~/.aws, mounted read-only into its container)" }
+  ],
+  "gitignore": [],
+  "migrationTriggers": [],
+  "generated": [],
+  "rules": [
+    "Terraform runs through make in its container; CI only runs `make infra-validate` and never applies. Never commit a `.tfvars` or a state file."
+  ],
+  "versions": {
+    "terraform": { "version": "1.17.2", "registry": "dockerhub", "package": "hashicorp/terraform", "docs": ["terraform"] },
+    "aws_provider": { "version": "6.73.0", "registry": "terraform", "package": "hashicorp/aws", "docs": ["terraform aws provider"] },
+    "random_provider": { "version": "3.9.1", "registry": "terraform", "package": "hashicorp/random" }
+  }
+}

@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars (ignored by git) and fill in. project and aws_region come from the
+# root .env through compose.
+github_repo = "owner/@@PROJECT_SLUG@@"
+
+# create_github_oidc_provider  = false   # when the account already has GitHub's OIDC provider
+# enable_nat_gateway           = false
+# database_multi_az            = false
+# database_deletion_protection = true

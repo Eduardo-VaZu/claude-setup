@@ -1,0 +1,18 @@
+  # Terraform in a container: started only by the infra-* make targets.
+  terraform:
+    image: hashicorp/terraform:@@V_TERRAFORM@@
+    profiles: [tools]
+    working_dir: /infra
+    volumes:
+      - ./infrastructure:/infra
+      # Your AWS credentials, read-only. USERPROFILE is the home folder on Windows.
+      - ${HOME:-${USERPROFILE:-.}}/.aws:/root/.aws:ro
+    environment:
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_PROFILE: ${AWS_PROFILE:-}
+      AWS_ACCESS_KEY_ID:
+      AWS_SECRET_ACCESS_KEY:
+      AWS_SESSION_TOKEN:
+      TF_IN_AUTOMATION: "1"
+      TF_VAR_project: @@PROJECT_SLUG@@
+      TF_VAR_aws_region: ${AWS_REGION:-us-east-1}

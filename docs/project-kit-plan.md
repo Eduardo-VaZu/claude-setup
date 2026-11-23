@@ -2,7 +2,7 @@
 
 Plan para una skill de usuario `/project` en este repo (`config/skills/project/`). Sale del análisis de las skills
 de los proyectos en `Documents/Interviews/` (2026-11-20) y de la revisión del 2026-11-23, que cambió el diseño (ver
-"Decisiones tomadas"). Todavía no está implementado.
+"Decisiones tomadas"). Implementados los pasos 0 a 2 del "Orden de trabajo" el 2026-11-23 (ver "Implementación").
 
 ## La idea final
 
@@ -87,6 +87,36 @@ Además, de la misma revisión:
 - **Cada frontend declara `hosting`** (`static` o `server`): React + Vite se publica en S3 + CloudFront; Next.js con
   App Router necesita un servidor (servicio ECS).
 - **El primer commit va después de instalar y verificar**, para que entren los lockfiles.
+
+## Implementación (2026-11-23): lo que cambió respecto del plan
+
+Decisiones de la fase 1 (aprobadas): tests unitarios de FastAPI junto al código (`src/**/tests/`);
+Nest con Jest + `@swc/jest`; `docker.md` de cada stack describe solo su servicio; `<db>_test` lo crea un
+script de init de Postgres; `make lock`, `make add-<carpeta> pkg=...` y `guard-install` que bloquea los
+gestores de paquetes en el host; prefijo `dot-` para todo el kit; `.claude/launch.json` generado; sin
+skill `troubleshooting` (sus trampas viven en la sección "Traps" de cada skill).
+
+Lo que obligó la práctica:
+
+- **Etapa `tools` en cada Dockerfile** (runtime + gestor de paquetes, sin archivos del proyecto) y servicios
+  `<servicio>-tools` en compose: un proyecto nuevo no tiene lockfile, y `make lock` lo escribe en un
+  contenedor antes del primer `make build`.
+- **Node 26 sin corepack:** pnpm se instala con `npm install --global pnpm@<versión>`.
+- **pnpm 12 falla si una dependencia tiene script de instalación no aprobado:** cada proyecto Node trae un
+  `pnpm-workspace.yaml` solo con `allowBuilds`.
+- **TypeScript 6.0.3, no 7:** typescript-eslint 8 soporta `< 6.1` (queda como `hold` en `stack.json`).
+- **Nest 12 publica paquetes solo ESM:** el proyecto sigue en CommonJS y los carga con `require(esm)`;
+  Jest lo soporta desde Node 24.9.
+- **Puertos:** Nest en 3001 para no chocar con Next en 3000.
+- **Clases base (repositorio, unit of work, handler) en las skills, no en el template:** el esqueleto no
+  tiene recursos y una carpeta vacía o un unit of work sin repositorios no tiene sentido. El template trae
+  config, health (port + adapter), errores de dominio con su mapeo a HTTP, migraciones y tests.
+- **Terraform:** los módulos son `network`, `ecr`, `alb`, `ecs-cluster`, `rds`, `iam`, `ecs-service` (backend
+  y frontend con hosting `server`), `ecs-migrations`, `frontend-static` o `frontend-server`, `github-oidc` y
+  `monitoring`. CloudFront es la única entrada: `/api/*` va al ALB con el prefijo quitado por una
+  CloudFront Function; con hosting `server`, el resto llega al ALB con un header secreto que una regla del
+  listener manda al frontend.
+- **Versiones por stack** en vez de globales, con `check-versions` en `render.mjs`.
 
 ## Origen: qué hay en cada proyecto
 
@@ -217,101 +247,86 @@ Las mismas capas en todos; cambian el lenguaje, los nombres y las herramientas.
 config/skills/project/
 ├── SKILL.md                    la skill /project: argumentos, versiones, corre el script, verifica, resume
 ├── scripts/
-│   ├── render.mjs              crea el proyecto: copia templates, reemplaza @@X@@, arma las skills, crea .env
+│   ├── render.mjs              catalog | check-versions | render: crea el proyecto sin que Claude escriba archivos
 │   └── render.test.mjs         genera las combinaciones en una carpeta temporal y las revisa (sin Docker)
 ├── core/
-│   ├── skills/                 la parte común de cada skill del proyecto
+│   ├── kit.json                lo común a todos: versión de Postgres, actions/checkout, claves del .env, .gitignore
+│   ├── skills/                 la parte común de cada skill del proyecto (con su frontmatter)
 │   │   └── backend-structure.md  frontend-structure.md  migrations.md  docker.md  terraform.md
-│   └── templates/              archivos de la raíz, iguales para todos los stacks
-│       └── Makefile  docker-compose.yml  env.example  gitignore  README.md  CLAUDE.md  ci.yml
-│           claude/settings.json  claude/hooks/*.mjs
+│   └── templates/              la raíz del proyecto, igual para todos los stacks
+│       └── Makefile  docker-compose.yml  README.md  CLAUDE.md  dot-gitignore  dot-gitattributes
+│           docker/database/create-test-database.sh  dot-github/workflows/ci.yml
+│           dot-claude/settings.json  dot-claude/hooks/*.mjs
 └── stacks/                     el catálogo: una carpeta por stack
-    ├── backend/
-    │   ├── fastapi/            stack.json + skills/ + template/
-    │   ├── nestjs/
-    │   └── dotnet/
-    ├── frontend/
-    │   ├── react-vite/
-    │   └── nextjs/
-    └── infrastructure/
-        └── aws-ecs/
+    ├── backend/    fastapi/  nestjs/        stack.json + compose.yml + skills/ + template/
+    ├── frontend/   react-vite/  nextjs/
+    └── infrastructure/aws-ecs/
 ```
 
-**Nombres sin punto en el kit:** `env.example`, `gitignore` y `claude/` se guardan sin el punto inicial, y el script
-los escribe como `.env.example`, `.gitignore` y `.claude/`. Así ninguna regla de deny (`Read(**/.env.*)`) bloquea
-leer o editar el kit, y Claude Code no trata `claude/settings.json` como configuración.
+**Nombres en el kit:** cualquier archivo o carpeta que empiece con `dot-` se escribe con punto
+(`dot-gitignore` → `.gitignore`, `dot-claude/` → `.claude/`, `dot-dockerignore`), en `core/` y en
+los templates de los stacks. Así ninguna regla de deny (`Read(**/.env.*)`) bloquea el kit y Claude
+Code no toma `dot-claude/settings.json` por configuración. `.env.example` y `.env` no son archivos
+del kit: el script los escribe desde las claves de `kit.json` y de cada `stack.json`.
 
-**Cada stack tiene las mismas tres piezas:**
+**Carpetas condicionales:** una carpeta `%hecho=valor%` se funde con su carpeta padre solo si el
+proyecto tiene ese hecho (`hosting`, `terraform`, `ci`); si no, se salta. Así `aws-ecs` trae
+`modules/%hosting=static%/frontend-static/` y `modules/%hosting=server%/frontend-server/` y el
+proyecto recibe solo el de su frontend, sin un caso especial en `render.mjs`.
+
+**Cada stack tiene cuatro piezas:**
 
 | Pieza | Contenido |
 |---|---|
-| `stack.json` | tipo, alias, lenguaje, servicio de compose, imagen, gestor de paquetes, ORM, puerto, `hosting` (frontend), comandos (se corren dentro del contenedor), variables de entorno, patrones de `.gitignore`, archivos que disparan una migración, versiones probadas, cómo leer la última versión del registro y librerías para consultar en context7 |
-| `skills/` | la parte del stack de cada skill que le toca: un backend trae `backend-structure.md`, `migrations.md` y `docker.md`; un frontend, `frontend-structure.md` y `docker.md`; la infraestructura, `terraform.md` |
-| `template/` | el árbol que va dentro de `backend/`, `frontend/` o `infrastructure/`, con placeholders `@@PROJECT@@`, `@@PORT@@`, ... |
+| `stack.json` | tipo, alias, título, servicio de compose, puertos, `hosting` (frontend), targets de make, gestor de paquetes, layout de tests, variables de entorno, `.gitignore`, archivos que disparan una migración, archivos generados, reglas duras para `CLAUDE.md`, `exports` y versiones probadas |
+| `compose.yml` | sus servicios de compose (el backend trae `migrations`, `backend` y `backend-tools`), con placeholders |
+| `skills/` | la parte del stack de cada skill del proyecto: un backend trae `backend-structure.md`, `migrations.md` y `docker.md`; un frontend, `frontend-structure.md` y `docker.md`; la infraestructura, `terraform.md` |
+| `template/` | el árbol que va dentro de `backend/`, `frontend/` o `infrastructure/` |
 
-**Ejemplo de `stack.json` (backend):**
+**`stack.json` (backend, resumido):**
 
 ```json
 {
-  "kind": "backend",
-  "name": "fastapi",
-  "aliases": ["python", "fastapi"],
-  "language": "python",
-  "service": "backend",
-  "packageManager": "uv",
-  "orm": "alembic",
-  "port": 8000,
-  "docker": { "image": "python:@@V_PYTHON@@-slim", "stages": ["base", "dev", "build", "prod", "migration"] },
-  "commands": {
-    "install": "uv sync --frozen",
-    "dev": "uv run uvicorn src.main:app --reload --host 0.0.0.0 --port @@PORT@@",
-    "lint": "uv run ruff check .",
-    "typecheck": "uv run pyright",
-    "testUnit": "uv run pytest tests/unit",
-    "testIntegration": "uv run pytest tests/integration",
-    "migrate": "uv run alembic upgrade head",
-    "migrationGenerate": "uv run alembic revision --autogenerate -m $(name)",
-    "migrationCheck": "uv run alembic check"
+  "kind": "backend", "name": "fastapi", "title": "FastAPI, SQLModel and Alembic on Python, with uv",
+  "aliases": ["python", "fastapi", "py"], "language": "python",
+  "service": "backend", "port": 8000, "hostPort": 8000,
+  "packages": { "manager": "uv", "lock": "uv lock", "add": "uv add --no-sync $(pkg)", "hostPattern": "<regex>" },
+  "targets": {
+    "lint": { "run": "ruff check . && ruff format --check .", "help": "lint" },
+    "test-int": { "run": "pytest tests/integration", "deps": true, "help": "..." },
+    "migration-generate": { "run": "alembic upgrade head && alembic revision --autogenerate -m $(name)", "deps": true, "requires": "name", "help": "..." }
   },
-  "env": ["DATABASE_URL", "TEST_DATABASE_URL", "LOG_LEVEL"],
-  "gitignore": [".venv/", "__pycache__/", ".pytest_cache/", ".ruff_cache/"],
-  "migrationTriggers": ["src/persistency/models/**/*.py"],
-  "versions": { "python": "3.x.y", "fastapi": "x.y.z", "sqlmodel": "x.y.z", "alembic": "x.y.z" },
-  "versionCheck": { "registry": "pypi", "packages": ["fastapi", "sqlmodel", "alembic", "pydantic-settings"] },
-  "docs": ["fastapi", "sqlmodel", "alembic", "pydantic-settings"]
+  "tests": { "source": "src/", "extensions": [".py"], "isTest": ["test_*.py"], "beside": ["tests/test_{stem}.py"], "runFile": "pytest {file}" },
+  "env": [{ "key": "BACKEND_PORT", "example": "8000", "comment": "Host port of the backend" }],
+  "gitignore": [".venv/", "__pycache__/"], "migrationTriggers": ["src/persistency/models/**/*.py"],
+  "exports": { "database_url_scheme": "postgresql+psycopg" }, "generated": [], "rules": ["..."],
+  "versions": { "fastapi": { "version": "0.165.0", "registry": "pypi", "docs": ["fastapi"] } }
 }
 ```
 
-`$(name)` es la variable de make (`make migration-generate name=AddFoo`), no un placeholder del script.
-`versions` guarda las versiones con las que se probó el stack (se llenan al implementarlo, con el registro y
-context7). `versionCheck.registry` dice dónde buscar la última: `npm` (`npm view <pkg> version`), `pypi`
-(`https://pypi.org/pypi/<pkg>/json`), `nuget` (`dotnet package search <pkg>`) o `dockerhub` (etiquetas de la imagen).
+- **`targets`:** cada clave es un target de make (`docker compose run --rm [--no-deps] --entrypoint sh <servicio> -c "<run>"`).
+  Si dos stacks declaran la misma clave, el Makefile tiene `<clave>-<carpeta>` para cada uno y `<clave>` que
+  corre todos. `deps: true` levanta la base y las migraciones antes; `requires` exige una variable de make.
+  Los comandos no llevan `"` ni `$` (salvo `$(name)`, `$(pkg)`, `$(bucket)`): el test lo comprueba.
+- **`versions`:** cada entrada es `@@V_<CLAVE>@@` en los archivos de ese stack, con `registry`
+  (`npm`, `pypi`, `dockerhub`, `terraform`, `github`, `nuget`), `package` si el nombre no es la clave,
+  `hold` si está fijada a propósito (se muestra en `check-versions`) y `docs` para context7. Cada stack ve
+  sus versiones y las de `kit.json`, así dos stacks pueden fijar distinto el mismo paquete.
+- **`exports`:** valores que otros stacks leen como `@@<TIPO>_<CLAVE>@@` (el esquema de `DATABASE_URL`
+  del backend para Terraform).
+- **`tests`:** lo que usa el hook `related-tests` para encontrar y correr el test de un archivo editado.
 
-Los templates de la raíz no nombran ningún lenguaje: el `Makefile`, el `docker-compose.yml`, `ci.yml`, los hooks y
-el `.gitignore` se llenan con `service`, `commands`, `docker`, `port`, `env`, `gitignore` y `migrationTriggers` de
-los stacks elegidos. Cada target del `Makefile` es `docker compose run --rm <service> <comando>`, así que
-`make test` es `make test` en cualquier combinación, en el host y en la CI.
+**Cómo se arma cada skill del proyecto:** `SKILL.md` = `core/skills/<skill>.md` (con frontmatter) + la parte
+de cada stack elegido que la tenga. Una skill existe solo si algún stack elegido trae su parte.
 
-**Cómo se arma cada skill del proyecto:** `SKILL.md` = frontmatter + `core/skills/<skill>.md` + la parte del stack
-(`stacks/<tipo>/<stack>/skills/<skill>.md`). `docker` junta el core con las partes de los dos stacks. El script lo
-hace; el proyecto recibe un solo archivo por skill, sin referencias a otros stacks. Una regla común se corrige una
-vez en `core/`.
+**Lo que genera el script además de los templates:** `.env.example` y `.env` (contraseña aleatoria),
+`.claude/hooks/project.json` (lo que los hooks necesitan saber de cada carpeta), `.claude/launch.json`
+y los bloques del Makefile, el compose, la CI y `CLAUDE.md` que salen de los `stack.json`.
 
-**Frontmatter de `/project`:**
-
-```yaml
-name: project
-description: Create a new full-stack project (backend, frontend, Docker, migrations, optional Terraform, CI) with its own Claude skills, for any stack in the catalog.
-argument-hint: <frontend> <backend> [name] [--terraform] [--no-ci]
-disable-model-invocation: true
-```
-
-**El script:** `node ${CLAUDE_SKILL_DIR}/scripts/render.mjs --frontend <stack> --backend <stack> --name <nombre>
-[--terraform] [--no-ci] [--versions <archivo.json>] [--out <carpeta>]`. Solo usa la librería estándar de Node (sin
-dependencias). Hace todo lo determinista: validar argumentos contra el catálogo, copiar templates, reemplazar
-placeholders (y fallar si queda alguno sin reemplazar), armar las skills, escribir `.env.example` y `.env` con una
-contraseña aleatoria, y listar lo que creó. No imprime el contenido del `.env`. Claude queda a cargo de lo que
-requiere criterio: preguntar, revisar versiones, verificar y resumir.
+**El script:** `node ${CLAUDE_SKILL_DIR}/scripts/render.mjs <frontend> <backend> <nombre> [--terraform]
+[--no-ci] [--versions <archivo.json>] [--out <carpeta>] [--dry-run]` (también `--frontend`, `--backend`,
+`--name`). `render.mjs catalog` lista el catálogo y `render.mjs check-versions [<alias>...]` compara las
+versiones probadas con los registros (solo `fetch` de Node). Solo librería estándar de Node.
 
 ### Agregar un stack nuevo
 
@@ -340,7 +355,7 @@ esquema para todos, no un caso especial.
      tiene. Esa ejecución usa una versión no probada: decirlo en el resumen final.
 3. **Mostrar el árbol** que se va a crear, con stacks y versiones resueltos, y esperar el OK.
 4. **Crear** con `render.mjs` (una llamada). Claude no escribe archivos del proyecto a mano.
-5. **Construir:** `make build` (instala dependencias dentro de las imágenes).
+5. **Construir:** `make lock` (escribe los lockfiles en contenedores) y `make build` (instala dependencias dentro de las imágenes).
 6. **Verificar:** `make lint` → `make typecheck` → `make test-unit` → `make up` → `GET /health` responde 200 →
    `make test-int` → `make migration-check` → con `--terraform`, `make infra-validate`. Si algo falla: arreglarlo en
    el proyecto generado, y decir en el resumen qué falló, porque es un bug del kit que hay que corregir en

@@ -1,0 +1,19 @@
+# Every check is a make target running in a container, so CI runs exactly what you run locally
+# and needs no per-stack setup step. CI never deploys and never applies Terraform.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push cancels the checks of an older pull request, never a run on main.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+@@CI_JOBS@@

@@ -1,0 +1,5 @@
+# Settings only, not a workspace: pnpm runs a dependency's install script only when listed here.
+allowBuilds:
+  sharp: true
+  esbuild: true
+  "@parcel/watcher": true

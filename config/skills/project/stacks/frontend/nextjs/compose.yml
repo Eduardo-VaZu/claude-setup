@@ -1,0 +1,24 @@
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    environment:
+      # Next rewrites /api to the backend inside the compose network, so the browser needs no CORS.
+      API_PROXY_TARGET: http://backend:@@BACKEND_PORT@@
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-/api}
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "${FRONTEND_PORT:-@@PORT@@}:@@PORT@@"
+    volumes:
+      - ./frontend/src:/app/src
+    depends_on:
+      - backend
+
+  # For make lock / make add-frontend: pnpm with the whole folder mounted, no lockfile needed yet.
+  frontend-tools:
+    build:
+      context: ./frontend
+      target: tools
+    profiles: [tools]
+    volumes:
+      - ./frontend:/app

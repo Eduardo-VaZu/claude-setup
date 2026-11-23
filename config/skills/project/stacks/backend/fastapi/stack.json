@@ -1,0 +1,181 @@
+{
+  "kind": "backend",
+  "name": "fastapi",
+  "title": "FastAPI, SQLModel and Alembic on Python, with uv",
+  "aliases": [
+    "python",
+    "fastapi",
+    "py"
+  ],
+  "language": "python",
+  "service": "backend",
+  "port": 8000,
+  "hostPort": 8000,
+  "packages": {
+    "manager": "uv",
+    "lock": "uv lock",
+    "add": "uv add --no-sync $(pkg)",
+    "hostPattern": "\\b(?:uv\\s+(?:add|remove|sync|lock|pip)|pip3?\\s+install|poetry\\s+(?:add|install|lock))\\b"
+  },
+  "targets": {
+    "lint": {
+      "run": "ruff check . && ruff format --check .",
+      "help": "lint"
+    },
+    "typecheck": {
+      "run": "pyright",
+      "help": "typecheck"
+    },
+    "test-unit": {
+      "run": "pytest src",
+      "help": "unit tests, no database"
+    },
+    "test-int": {
+      "run": "pytest tests/integration",
+      "deps": true,
+      "help": "integration tests against <DB_NAME>_test"
+    },
+    "migrate": {
+      "run": "alembic upgrade head",
+      "deps": true,
+      "help": "apply pending migrations"
+    },
+    "migration-generate": {
+      "run": "alembic upgrade head && alembic revision --autogenerate -m $(name)",
+      "deps": true,
+      "requires": "name",
+      "help": "diff the models against the database: make migration-generate name=AddFoo"
+    },
+    "migration-check": {
+      "run": "alembic upgrade head && alembic check",
+      "deps": true,
+      "help": "fail if a model change has no migration"
+    }
+  },
+  "tests": {
+    "source": "src/",
+    "extensions": [
+      ".py"
+    ],
+    "isTest": [
+      "test_*.py"
+    ],
+    "beside": [
+      "tests/test_{stem}.py"
+    ],
+    "runFile": "pytest {file}"
+  },
+  "env": [
+    {
+      "key": "BACKEND_PORT",
+      "example": "8000",
+      "comment": "Host port of the backend"
+    },
+    {
+      "key": "LOG_LEVEL",
+      "example": "info",
+      "comment": "Backend log level: debug, info, warning or error"
+    }
+  ],
+  "gitignore": [
+    ".venv/",
+    "__pycache__/",
+    ".pytest_cache/",
+    ".ruff_cache/"
+  ],
+  "migrationTriggers": [
+    "src/persistency/models/**/*.py"
+  ],
+  "exports": {
+    "database_url_scheme": "postgresql+psycopg"
+  },
+  "generated": [],
+  "rules": [
+    "pyright runs in strict mode with `# type: ignore` disabled: validate untyped data with Pydantic instead of casting; never add `# noqa` or `# pyright: ignore`.",
+    "Every model is re-exported from `backend/src/persistency/models/__init__.py`, or Alembic does not see it and generates an empty migration."
+  ],
+  "versions": {
+    "python": {
+      "version": "3.15",
+      "registry": "dockerhub",
+      "package": "library/python",
+      "docs": [
+        "python"
+      ]
+    },
+    "uv": {
+      "version": "0.13.9",
+      "registry": "pypi",
+      "docs": [
+        "uv"
+      ]
+    },
+    "fastapi": {
+      "version": "0.165.0",
+      "registry": "pypi",
+      "docs": [
+        "fastapi"
+      ]
+    },
+    "uvicorn": {
+      "version": "0.54.0",
+      "registry": "pypi"
+    },
+    "sqlmodel": {
+      "version": "0.0.50",
+      "registry": "pypi",
+      "docs": [
+        "sqlmodel"
+      ]
+    },
+    "alembic": {
+      "version": "1.20.1",
+      "registry": "pypi",
+      "docs": [
+        "alembic"
+      ]
+    },
+    "pydantic_settings": {
+      "version": "2.16.3",
+      "registry": "pypi",
+      "package": "pydantic-settings",
+      "docs": [
+        "pydantic-settings"
+      ]
+    },
+    "psycopg": {
+      "version": "3.3.9",
+      "registry": "pypi",
+      "docs": [
+        "psycopg"
+      ]
+    },
+    "pytest": {
+      "version": "9.2.0",
+      "registry": "pypi"
+    },
+    "pytest_asyncio": {
+      "version": "1.5.0",
+      "registry": "pypi",
+      "package": "pytest-asyncio",
+      "docs": [
+        "pytest-asyncio"
+      ]
+    },
+    "httpx": {
+      "version": "0.28.1",
+      "registry": "pypi"
+    },
+    "ruff": {
+      "version": "0.17.6",
+      "registry": "pypi",
+      "docs": [
+        "ruff"
+      ]
+    },
+    "pyright": {
+      "version": "1.1.414",
+      "registry": "pypi"
+    }
+  }
+}
