@@ -6,7 +6,7 @@
 RUN := docker compose run --rm $(if $(CI),-T)
 
 .DEFAULT_GOAL := help
-.PHONY: help up down clean build logs ps test @@SHELL_PHONY@@ @@MAKE_PHONY@@
+.PHONY: help up down clean build logs ps test @@SHELL_PHONY@@ @@MAKE_PHONY@@@@BMAD_PHONY@@
 
 help:
 	$(info @@PROJECT@@ - targets:)
@@ -17,7 +17,7 @@ help:
 	$(info   make logs                  follow the logs of every service)
 	$(info   make ps                    list the containers)
 	$(info   make test                  unit and integration tests)
-@@MAKE_HELP@@
+@@MAKE_HELP@@@@BMAD_HELP@@
 	@exit 0
 
 up:
@@ -43,3 +43,4 @@ test: test-unit test-int
 @@SHELL_TARGETS@@
 
 @@MAKE_TARGETS@@
+@@BMAD_TARGET@@

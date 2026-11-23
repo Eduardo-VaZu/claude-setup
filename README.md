@@ -55,7 +55,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 
 | Piece | Purpose |
 |---|---|
-| `/project <frontend> <backend> [name] [--terraform] [--no-ci]` | Creates a full project (backend, frontend, Docker, migrations, CI, optional Terraform for AWS) with its own skills and hooks, written only for the chosen stacks. Stacks live in `config/skills/project/stacks/`; the design is in [docs/project-kit-plan.md](docs/project-kit-plan.md) |
+| `/project <frontend> <backend> [name] [--terraform] [--no-ci] [--bmad]` | Creates a full project (backend, frontend, Docker, migrations, CI, optional Terraform for AWS, optional BMad Method at its latest version) with its own skills and hooks, written only for the chosen stacks. Stacks live in `config/skills/project/stacks/`; the design is in [docs/project-kit-plan.md](docs/project-kit-plan.md) |
 
 ### Maintenance
 

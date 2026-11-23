@@ -82,13 +82,14 @@ test('arguments: any order, aliases, and one question for what is missing', () =
 });
 
 const combos = [];
-for (const fe of of('frontend')) for (const be of of('backend')) for (const terraform of [false, true]) combos.push({ fe, be, terraform, ci: true });
-combos.push({ fe: of('frontend')[0], be: of('backend')[0], terraform: false, ci: false });
+for (const fe of of('frontend')) for (const be of of('backend')) for (const terraform of [false, true]) combos.push({ fe, be, terraform, ci: true, bmad: false });
+combos.push({ fe: of('frontend')[0], be: of('backend')[0], terraform: false, ci: false, bmad: false });
+combos.push({ fe: of('frontend')[1], be: of('backend')[1], terraform: false, ci: true, bmad: true });
 
-for (const { fe, be, terraform, ci } of combos) {
-  const name = `${fe.name}-${be.name}${terraform ? '-tf' : ''}${ci ? '' : '-noci'}`;
+for (const { fe, be, terraform, ci, bmad } of combos) {
+  const name = `${fe.name}-${be.name}${terraform ? '-tf' : ''}${ci ? '' : '-noci'}${bmad ? '-bmad' : ''}`;
   test(`renders ${name}`, () => {
-    const argv = [fe.aliases[0], be.aliases[0], name, ...(terraform ? ['--terraform'] : []), ...(ci ? [] : ['--no-ci'])];
+    const argv = [fe.aliases[0], be.aliases[0], name, ...(terraform ? ['--terraform'] : []), ...(ci ? [] : ['--no-ci']), ...(bmad ? ['--bmad'] : [])];
     const opts = parseArgs(argv, catalog);
     const root = write(render(opts, catalog), tmp);
     const all = files(root);
@@ -153,6 +154,10 @@ for (const { fe, be, terraform, ci } of combos) {
     const compose = fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8');
     for (const service of ['database:', 'migrations:', 'backend:', 'frontend:', 'backend-tools:', 'frontend-tools:']) assert.ok(compose.includes(`\n  ${service}`), `compose ${service}`);
     assert.equal(compose.includes('\n  terraform:'), terraform, 'terraform service only with --terraform');
+    assert.equal(compose.includes('\n  bmad:'), bmad, 'bmad service only with --bmad');
+    assert.equal(/^bmad:/m.test(makefile), bmad, 'make bmad only with --bmad');
+    if (bmad) assert.match(makefile, /bmad-method@latest install .*--modules bmm --tools claude-code/, 'latest BMAD, bmm only, for Claude Code');
+    assert.equal(fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8').includes('_bmad/'), bmad, 'CLAUDE.md names BMAD only with --bmad');
   });
 }
 

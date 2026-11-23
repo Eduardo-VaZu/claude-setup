@@ -28,7 +28,7 @@ make lock                     # after editing a manifest by hand
 - `frontend-structure`: components, API calls, data hooks, routes, UI primitives.
 - `migrations`: any change to a file the ORM maps.
 - `docker`: Dockerfiles, `docker-compose.yml`, the Makefile.
-@@TERRAFORM_SKILL@@
+@@TERRAFORM_SKILL@@@@BMAD_SKILL@@
 
 ## Hard rules
 
