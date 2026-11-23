@@ -25,7 +25,7 @@ help:
 	$(info   make config        apply only config/ to the Claude config dir)
 	$(info   make config-dry    show what config would change)
 	$(info   make validate      validate the mods and the marketplace)
-	$(info   make test          run the mod tests)
+	$(info   make test          run the config, /project kit and mod tests)
 	$(info   make notify-test   send the two test notifications)
 	$(info   make update        git pull, then install)
 	$(info   make uninstall     remove every plugin, RTK's hook and our config: a clean Claude (asks first))
@@ -52,6 +52,7 @@ validate:
 
 test:
 	$(NODE) scripts/test-config.js
+	$(NODE) config/skills/project/scripts/render.test.mjs
 	$(CLAUDE) plugin test plugins/session-files
 	$(CLAUDE) plugin test plugins/secret-guard
 

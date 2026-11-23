@@ -51,6 +51,12 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 | Backup before compacting | Saves the full conversation (`.jsonl` and a readable `.md`) to `~/.claude/backups/`, last 20 |
 | Session log | One row per session in `~/.claude/logs/YYYY-MM.md`: date, folder, duration, turns, edits and topic |
 
+### User skills (`config/skills/`)
+
+| Piece | Purpose |
+|---|---|
+| `/project <frontend> <backend> [name] [--terraform] [--no-ci]` | Creates a full project (backend, frontend, Docker, migrations, CI, optional Terraform for AWS) with its own skills and hooks, written only for the chosen stacks. Stacks live in `config/skills/project/stacks/`; the design is in [docs/project-kit-plan.md](docs/project-kit-plan.md) |
+
 ### Maintenance
 
 | Piece | Purpose |
@@ -59,7 +65,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 | `retired.json` + `scripts/retire.js` | Remove the retired plugins, marketplaces, files and env keys from any machine that still has them |
 | `make uninstall` / `make uninstall-dry` | Leave a clean Claude (see [Uninstall](#uninstall)). Asks you to type `yes`, keeps your own settings, and also deletes caveman's and ponytail's state |
 | `scripts/lib.js` | Shared helpers: backups that keep the last 5 copies of each file, and a runner for `claude`/`rtk` that also finds npm's `.cmd` shims on Windows |
-| `make test` / `make validate` | Self-checks for config apply, uninstall, retire, backup pruning and `notify.js`, plus the mods' own tests |
+| `make test` / `make validate` | Self-checks for config apply, uninstall, retire, backup pruning, `notify.js` and the `/project` kit (every stack combination, no Docker), plus the mods' own tests |
 
 Retired on 2026-11-20 because they duplicated the desktop app or cost tokens on every prompt: `task-board`, `next-steps`, `progress-bar`, `replay-theater`, `topic-guard`, `session-cleanup` (with `session-info`) the `session-context` hook, and the `cc-mods` and `marco-mods` marketplaces. `make install` removes them from machines that still have them (listed in `retired.json`).
 
@@ -146,7 +152,7 @@ It can be run repeatedly: it skips what is already installed and only applies ch
 
 - **`settings.json`**: **merged** into the one you have. Repo values win, lists are combined, and nothing of yours is deleted. A `settings.json.bak-<date>` copy is saved before changing it; only the last 5 copies of each file are kept.
 - **`CLAUDE.md`**: the repo content goes inside a `<!-- claude-setup:start -->…<!-- claude-setup:end -->` block. Anything outside the block (yours or RTK's) is kept.
-- **`hooks/`, `output-styles/`, `skills/`, `agents/`, `commands/`**: copied file by file to `~/.claude`.
+- **`hooks/`, `output-styles/`, `skills/`, `agents/`, `commands/`**: copied file by file to `~/.claude`. `skills/project/` is mirrored whole: a file removed from the repo is removed there too.
 - **`{{NODE}}`** in `settings.json` is replaced with the absolute path of fnm's default Node, so the hooks don't depend on PATH.
 - **`{{CLAUDE_DIR}}`** in `settings.json` is replaced with each machine's absolute `~/.claude` path, so the status line and hook commands work the same on every system.
 - **MCP servers**: each one in `mcp-servers.json` is removed and added again at user scope (`claude mcp add --scope user`), so a changed version or flag is picked up. Repo values win over a server you added with the same name.
