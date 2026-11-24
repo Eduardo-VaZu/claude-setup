@@ -1,7 +1,7 @@
 ---
 name: project
 description: Create a new full-stack project (backend, frontend, Docker, migrations, optional Terraform, CI) with its own Claude skills, for any stack in the catalog.
-argument-hint: <frontend> <backend> [name] [--terraform] [--no-ci] [--bmad]
+argument-hint: <frontend> <backend> [name] [--terraform] [--no-ci] [--no-bmad]
 disable-model-invocation: true
 ---
 # /project
@@ -28,7 +28,8 @@ Run `render catalog`. Map each argument to a stack by its aliases (order does no
 belongs to one kind); what is not an alias or an option is the name. If the frontend, the backend
 or the name is missing or unknown, list the stacks with their aliases and ask for everything
 missing **in one question**. Options: `--terraform` (adds `infrastructure/`), `--no-ci`,
-`--bmad` (installs the BMad Method, always its latest version: it is not in `check-versions`).
+`--no-bmad` (skips the BMad Method, which every project gets by default, always at its latest
+version: it is not in `check-versions`).
 
 Stop if `./<name>/` exists and is not empty.
 
@@ -52,14 +53,14 @@ Run `render <args> --dry-run` and show the tree with the stacks and versions. Wa
 
 ## 4. Create
 
-`render <frontend> <backend> <name> [--terraform] [--no-ci] [--bmad] [--versions <file>]` (one call; the
+`render <frontend> <backend> <name> [--terraform] [--no-ci] [--no-bmad] [--versions <file>]` (one call; the
 permission prompt here is expected). It prints the files it created, never their contents.
 
 ## 5. Build
 
 In `./<name>/`: `make lock` (writes the lockfiles in containers), then `make build`.
 
-With `--bmad`: `make bmad lang=<the language of this conversation, in English: Spanish, English...>`.
+Unless `--no-bmad`: `make bmad lang=<the language of this conversation, in English: Spanish, English...>`.
 It downloads `bmad-method@latest` and installs its `bmm` module into `_bmad/` and its skills into
 `.claude/skills/`. Check that both exist and note the version the installer printed.
 
@@ -84,5 +85,6 @@ lockfiles go in this commit. Then `make down`.
 - Frontend and backend URLs from the README.
 - Which project skill to read for what: `ub-mode` (the process of every code change),
   `backend-structure`, `frontend-structure`, `migrations`, `docker`, and `terraform` when present.
-- With `--bmad`: the BMAD version installed, and that its agents follow the structure skills.
+- Unless `--no-bmad`: the BMAD version installed, and that its agents follow the structure skills
+  and `ub-mode`.
 - Any step that failed and how it was fixed (a kit bug to report).

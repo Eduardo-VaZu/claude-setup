@@ -3,7 +3,7 @@
 // assembles the project's skills and writes .env.example and .env. Node standard library only.
 // It knows no language: everything specific to a stack comes from stacks/<kind>/<name>/.
 //
-//   node render.mjs <frontend> <backend> <name> [--terraform] [--no-ci] [--bmad] [--versions <file.json>] [--out <dir>] [--dry-run]
+//   node render.mjs <frontend> <backend> <name> [--terraform] [--no-ci] [--no-bmad] [--versions <file.json>] [--out <dir>] [--dry-run]
 //   node render.mjs catalog                       the stacks, their aliases and tested versions (JSON)
 //   node render.mjs check-versions [<alias>...]   tested versus latest version of each package (JSON)
 //
@@ -57,7 +57,7 @@ function listing(catalog) {
 }
 
 export function parseArgs(argv, catalog) {
-  const opts = { terraform: false, ci: true, bmad: false, dryRun: false, out: process.cwd(), versions: null, picked: {} };
+  const opts = { terraform: false, ci: true, bmad: true, dryRun: false, out: process.cwd(), versions: null, picked: {} };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -67,7 +67,7 @@ export function parseArgs(argv, catalog) {
     };
     if (a === '--terraform') opts.terraform = true;
     else if (a === '--no-ci') opts.ci = false;
-    else if (a === '--bmad') opts.bmad = true;
+    else if (a === '--no-bmad') opts.bmad = false;
     else if (a === '--dry-run') opts.dryRun = true;
     else if (a === '--out') opts.out = path.resolve(value());
     else if (a === '--versions') opts.versions = path.resolve(value());
@@ -299,7 +299,7 @@ function bmadBlocks(enabled) {
     ].join('\n'),
     BMAD_HELP: `\n\t$(info   make ${'bmad'.padEnd(26)}install the latest BMad Method: make bmad lang=Spanish)`,
     BMAD_PHONY: ' bmad',
-    BMAD_SKILL: '\n- BMad Method (`_bmad/`, its skills in `.claude/skills/`): PRD, architecture and stories. Its agents put code where the structure skills above say. `make bmad` installs its latest version.',
+    BMAD_SKILL: '\n- BMad Method (`_bmad/`, its skills in `.claude/skills/`): PRD, architecture and stories. Its agents put code where the structure skills above say and work the way `ub-mode` says. `make bmad` installs its latest version.',
   };
 }
 

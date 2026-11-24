@@ -79,6 +79,8 @@ test('arguments: any order, aliases, and one question for what is missing', () =
   assert.throws(() => parseArgs(['react', 'rails', 'demo'], catalog), /missing: backend|unknown stack/);
   assert.throws(() => parseArgs(['react', 'next', 'python', 'demo'], catalog), /two frontends/);
   assert.throws(() => parseArgs(['react', 'python', '../demo'], catalog), /valid folder name/);
+  assert.equal(parseArgs(['react', 'python', 'demo'], catalog).bmad, true, 'BMAD by default');
+  assert.equal(parseArgs(['react', 'python', 'demo', '--no-bmad'], catalog).bmad, false, '--no-bmad turns it off');
 });
 
 const combos = [];
@@ -89,7 +91,7 @@ combos.push({ fe: of('frontend')[1], be: of('backend')[1], terraform: false, ci:
 for (const { fe, be, terraform, ci, bmad } of combos) {
   const name = `${fe.name}-${be.name}${terraform ? '-tf' : ''}${ci ? '' : '-noci'}${bmad ? '-bmad' : ''}`;
   test(`renders ${name}`, () => {
-    const argv = [fe.aliases[0], be.aliases[0], name, ...(terraform ? ['--terraform'] : []), ...(ci ? [] : ['--no-ci']), ...(bmad ? ['--bmad'] : [])];
+    const argv = [fe.aliases[0], be.aliases[0], name, ...(terraform ? ['--terraform'] : []), ...(ci ? [] : ['--no-ci']), ...(bmad ? [] : ['--no-bmad'])];
     const opts = parseArgs(argv, catalog);
     const root = write(render(opts, catalog), tmp);
     const all = files(root);
@@ -155,11 +157,11 @@ for (const { fe, be, terraform, ci, bmad } of combos) {
     const compose = fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8');
     for (const service of ['database:', 'migrations:', 'backend:', 'frontend:', 'backend-tools:', 'frontend-tools:']) assert.ok(compose.includes(`\n  ${service}`), `compose ${service}`);
     assert.equal(compose.includes('\n  terraform:'), terraform, 'terraform service only with --terraform');
-    assert.equal(compose.includes('\n  bmad:'), bmad, 'bmad service only with --bmad');
-    assert.equal(/^bmad:/m.test(makefile), bmad, 'make bmad only with --bmad');
+    assert.equal(compose.includes('\n  bmad:'), bmad, 'bmad service unless --no-bmad');
+    assert.equal(/^bmad:/m.test(makefile), bmad, 'make bmad unless --no-bmad');
     if (bmad) assert.match(makefile, /bmad-method@latest install .*--modules bmm --tools claude-code/, 'latest BMAD, bmm only, for Claude Code');
-    assert.equal(fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8').includes('_bmad/'), bmad, 'CLAUDE.md names BMAD only with --bmad');
-    assert.equal(fs.readFileSync(path.join(root, '.gitignore'), 'utf8').includes('_bmad/**/config.user.toml'), bmad, 'BMAD personal config ignored only with --bmad');
+    assert.equal(fs.readFileSync(path.join(root, 'CLAUDE.md'), 'utf8').includes('_bmad/'), bmad, 'CLAUDE.md names BMAD unless --no-bmad');
+    assert.equal(fs.readFileSync(path.join(root, '.gitignore'), 'utf8').includes('_bmad/**/config.user.toml'), bmad, 'BMAD personal config ignored unless --no-bmad');
   });
 }
 
