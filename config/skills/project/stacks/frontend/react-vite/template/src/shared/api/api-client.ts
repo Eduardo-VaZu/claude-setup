@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 import { env } from '@/shared/config';
 import { ApiError } from './api-error';
 
@@ -31,4 +31,17 @@ export async function apiRequest<TSchema extends z.ZodType>(
 
 export function apiGet<TSchema extends z.ZodType>(path: string, schema: TSchema): Promise<z.infer<TSchema>> {
   return apiRequest(path, schema);
+}
+
+export function apiPost<TSchema extends z.ZodType>(path: string, schema: TSchema, body: unknown): Promise<z.infer<TSchema>> {
+  return apiRequest(path, schema, { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function apiPatch<TSchema extends z.ZodType>(path: string, schema: TSchema, body: unknown): Promise<z.infer<TSchema>> {
+  return apiRequest(path, schema, { method: 'PATCH', body: JSON.stringify(body) });
+}
+
+// A delete answers 204 with no body; anything else is unexpected.
+export function apiDelete(path: string): Promise<undefined> {
+  return apiRequest(path, z.undefined(), { method: 'DELETE' });
 }

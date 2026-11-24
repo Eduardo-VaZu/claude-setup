@@ -23,4 +23,12 @@ export default defineConfig(
       '@typescript-eslint/ban-ts-comment': ['error', { 'ts-check': false, 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true }],
     },
   },
+  // Small components: JSX files and hooks stay short and simple. Tests and ui/ are outside.
+  {
+    files: ['src/components/**/index.tsx', 'src/components/**/hooks/**/*.ts'],
+    rules: {
+      'max-lines': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
+      complexity: ['error', 10],
+    },
+  },
 );

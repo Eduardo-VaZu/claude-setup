@@ -1,17 +1,10 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { answer } from '@/test/fetch-stub';
 import { QueryWrapper } from '@/test/query-wrapper';
 import { Home } from '..';
 
-function answer(status: number, body: unknown): void {
-  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status }))));
-}
-
 describe('Home', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it('shows the backend status', async () => {
     answer(200, { status: 'ok' });
     render(<Home />, { wrapper: QueryWrapper });
