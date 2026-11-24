@@ -8,11 +8,13 @@ The host needs only **Docker** (Docker Desktop on Windows and macOS) and **make*
 (Windows: `winget install ezwinports.make`). Every command runs in a container.
 
 ```bash
-make up        # database, migrations, backend and frontend
+make up        # database, pgAdmin, migrations, backend and frontend
 ```
 
 - Frontend: http://localhost:@@FRONTEND_HOST_PORT@@
 - Backend: http://localhost:@@BACKEND_HOST_PORT@@/health
+- pgAdmin: http://localhost:<PGADMIN_PORT> (5050 by default). Log in with `PGADMIN_EMAIL` and
+  `PGADMIN_PASSWORD`; the database is already listed, and asks once for `DB_PASSWORD`.
 
 Ports and credentials live in the root `.env` (copy `.env.example` on a fresh clone). After
 changing it, run `make up` again: a running container keeps the values it started with.

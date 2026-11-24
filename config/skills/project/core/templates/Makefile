@@ -21,7 +21,7 @@ help:
 	@exit 0
 
 up:
-	docker compose up -d --build
+	docker compose up -d --build --wait
 
 down:
 	docker compose down

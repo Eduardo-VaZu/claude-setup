@@ -25,6 +25,14 @@
     volumes: *backend-volumes
     ports:
       - "${BACKEND_PORT:-@@PORT@@}:@@PORT@@"
+    # Healthy once /health answers 2xx: the app is up and reaches the database.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:@@PORT@@/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+      start_interval: 1s
     depends_on:
       database:
         condition: service_healthy

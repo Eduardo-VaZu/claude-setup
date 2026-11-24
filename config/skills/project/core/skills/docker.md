@@ -20,8 +20,27 @@ Always a `.dockerignore`: dependencies, build output and `.env` never enter the 
 
 ## Compose
 
+Start order, and each service's check. `make up` runs `up --wait`: it returns once every service is
+healthy or done, and fails naming the one that is not.
+
+```
+database   healthcheck pg_isready
+  ├─ pgadmin     healthcheck GET /misc/ping
+  └─ migrations  one-shot, must exit 0
+       └─ backend    healthcheck GET /health (2xx: up and reaching the database)
+            └─ frontend   healthcheck GET / (the dev server answers)
+```
+
+- **Every long-running service has a healthcheck**, and depends on the services it calls with
+  `condition: service_healthy` (`service_completed_successfully` for a one-shot). A bare
+  `depends_on: [x]` only waits for x to start, not to work.
+- A check uses what the image already has (`python`, `node`, `wget`), never an installed `curl`,
+  and `127.0.0.1`, not `localhost`, which can resolve to `::1` while the server listens on IPv4.
 - `database` has a healthcheck, and its init script creates `<DB_NAME>_test` beside the app
   database (only when the volume is empty: `make clean` then `make up` to rerun it).
+- `pgadmin` is bound to `127.0.0.1` only, keep it that way: it can open the database. Its server
+  list comes from the inline `pgadmin-servers` config, read only on its first start with an empty
+  volume: a change there needs `docker compose down` and removing the `pgadmin-data` volume.
 - `migrations` is one-shot; the backend waits for `service_completed_successfully`.
 - The source folders are mounted, so edits reload without a rebuild.
 - One `.env` at the root. Required values are `${VAR:?message}`, optional ones `${VAR:-}`:

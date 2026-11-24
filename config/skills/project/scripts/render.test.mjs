@@ -155,7 +155,14 @@ for (const { fe, be, terraform, ci, bmad } of combos) {
       assert.match(line.trim(), /^(\$\(RUN\)|docker compose |\$\(info|\$\(if |@exit 0)/, `recipe runs in a container: ${line}`);
     }
     const compose = fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8');
-    for (const service of ['database:', 'migrations:', 'backend:', 'frontend:', 'backend-tools:', 'frontend-tools:']) assert.ok(compose.includes(`\n  ${service}`), `compose ${service}`);
+    for (const service of ['database:', 'pgadmin:', 'migrations:', 'backend:', 'frontend:', 'backend-tools:', 'frontend-tools:']) assert.ok(compose.includes(`\n  ${service}`), `compose ${service}`);
+    assert.match(compose, /"127\.0\.0\.1:\$\{PGADMIN_PORT:-5050\}:80"/, 'pgAdmin on localhost only');
+    // Every long-running service has a healthcheck; the frontend waits for a healthy backend.
+    for (const service of ['database', 'pgadmin', 'backend', 'frontend']) {
+      const block = compose.split(`\n  ${service}:\n`)[1].split(/\n  [a-z-]+:\n/)[0];
+      assert.match(block, /\n    healthcheck:\n/, `${service} has a healthcheck`);
+    }
+    assert.match(compose, /\n  frontend:\n[\s\S]*?depends_on:\n      backend:\n        condition: service_healthy/, 'frontend waits for a healthy backend');
     assert.equal(compose.includes('\n  terraform:'), terraform, 'terraform service only with --terraform');
     assert.equal(compose.includes('\n  bmad:'), bmad, 'bmad service unless --no-bmad');
     assert.equal(/^bmad:/m.test(makefile), bmad, 'make bmad unless --no-bmad');

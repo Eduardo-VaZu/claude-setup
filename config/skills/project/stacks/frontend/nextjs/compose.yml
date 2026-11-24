@@ -12,7 +12,16 @@
     volumes:
       - ./frontend/src:/app/src
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    # Healthy once the dev server answers its home page (the first one compiles it).
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:@@PORT@@/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 120s
+      start_interval: 1s
 
   # For make lock / make add-frontend: pnpm with the whole folder mounted, no lockfile needed yet.
   frontend-tools:

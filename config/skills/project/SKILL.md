@@ -66,8 +66,10 @@ It downloads `bmad-method@latest` and installs its `bmm` module into `_bmad/` an
 
 ## 6. Verify, in order
 
-`make lint` → `make typecheck` → `make test-unit` → `make up` → `GET http://localhost:<BACKEND_HOST_PORT>/health`
-answers 200 (retry for up to a minute while it starts; the port is in the README) → `make test-int`
+`make lint` → `make typecheck` → `make test-unit` → `make up` (it waits until every service passes its
+healthcheck, and fails naming the one that does not) → `docker compose ps` shows each service
+`healthy`, and `migrations` exited 0 → `GET http://localhost:<BACKEND_HOST_PORT>/health` answers 200
+(the port is in the README) → `make test-int`
 → `make migration-check` → with `--terraform`, `make infra-validate`.
 
 If a step fails: read the output, fix it in the generated project, rerun from that step, and list
