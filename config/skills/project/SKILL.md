@@ -61,6 +61,7 @@ permission prompt here is expected). It prints the files it created, never their
 In `./<name>/`: `make lock` (writes the lockfiles in containers), then `make build`.
 
 Unless `--no-bmad`: `make bmad lang=<the language of this conversation, in English: Spanish, English...>`.
+`lang` is only the chat; what BMAD writes into the project stays in English (`doc_lang`, default English).
 It downloads `bmad-method@latest` and installs its `bmm` module into `_bmad/` and its skills into
 `.claude/skills/`. Check that both exist and note the version the installer printed.
 

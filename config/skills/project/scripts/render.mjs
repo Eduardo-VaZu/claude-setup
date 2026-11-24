@@ -292,12 +292,14 @@ function bmadBlocks(enabled) {
   return {
     BMAD_TARGET: [
       '',
-      '# lang sets the language BMAD speaks and writes in: make bmad lang=Spanish',
+      '# lang: the language BMAD talks to you in. doc_lang: the language of what it writes into the project.',
+      '# make bmad lang=Spanish chats in Spanish and keeps the project in English.',
       'lang ?= English',
+      'doc_lang ?= English',
       'bmad:',
-      '\t$(RUN) --no-deps bmad npx --yes bmad-method@latest install --directory . --modules bmm --tools claude-code --user-name "$(or $(USER),$(USERNAME),dev)" --communication-language "$(lang)" --document-output-language "$(lang)" --yes',
+      '\t$(RUN) --no-deps bmad npx --yes bmad-method@latest install --directory . --modules bmm --tools claude-code --user-name "$(or $(USER),$(USERNAME),dev)" --communication-language "$(lang)" --document-output-language "$(doc_lang)" --yes',
     ].join('\n'),
-    BMAD_HELP: `\n\t$(info   make ${'bmad'.padEnd(26)}install the latest BMad Method: make bmad lang=Spanish)`,
+    BMAD_HELP: `\n\t$(info   make ${'bmad'.padEnd(26)}install the latest BMad Method: make bmad lang=Spanish [doc_lang=English])`,
     BMAD_PHONY: ' bmad',
     BMAD_SKILL: '\n- BMad Method (`_bmad/`, its skills in `.claude/skills/`): PRD, architecture and stories. Its agents put code where the structure skills above say and work the way `ub-mode` says. `make bmad` installs its latest version.',
   };
