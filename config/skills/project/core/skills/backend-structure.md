@@ -4,6 +4,9 @@ description: Where each backend file goes in this project (@@BACKEND_TITLE@@) - 
 ---
 # Backend structure
 
+Role: architect. Where files go and their shape. The process (tests first, root cause, refactor)
+comes from `ub-mode`; the size of the change comes from the request.
+
 Structure only: where things go, who imports whom, how things are named. No business rules.
 `Foo` / `foos` stand for any resource: replace the nouns, keep the shape. If the code already has
 a layout that differs, keep it and apply these rules inside it.
@@ -75,6 +78,9 @@ default, stated in its section. Keep one status for every invalid body.
 - A test double extends the port and reimplements no query.
 
 ## Adding `Foo`
+
+This list says which files `Foo` needs, not the order of work: the order comes from `ub-mode`
+(the failing test first).
 
 1. Model, then the migration (`migrations` skill).
 2. Repository port + adapter, bound where ports are bound; add `foos` to the unit of work.

@@ -344,7 +344,7 @@ function* walk(dir, facts, rel = '') {
   }
 }
 
-function skillFiles(stacks, values, facts) {
+function skillFiles(stacks, allStacks, values, facts) {
   const out = new Map();
   const coreDir = path.join(KIT, 'core', 'skills');
   for (const file of fs.readdirSync(coreDir).filter((f) => f.endsWith('.md')).sort()) {
@@ -352,10 +352,12 @@ function skillFiles(stacks, values, facts) {
     const parts = stacks
       .map((s) => ({ s, p: path.join(s.root, 'skills', file) }))
       .filter(({ p }) => exists(p));
-    if (!parts.length) continue;
+    // A skill that some stack completes belongs to that stack (terraform); one no stack completes goes in every project.
+    const stackBound = allStacks.some((s) => exists(path.join(s.root, 'skills', file)));
+    if (stackBound && !parts.length) continue;
     const core = fs.readFileSync(path.join(coreDir, file), 'utf8').trimEnd();
     const body = parts.map(({ s, p }) => fill(fs.readFileSync(p, 'utf8'), { ...values, ...stackValues(s) }, `${s.name}/skills/${file}`).trimEnd());
-    const text = `${fill(core, values, `core/skills/${file}`)}\n\n${body.join('\n\n')}\n`;
+    const text = [fill(core, values, `core/skills/${file}`), ...body].join('\n\n') + '\n';
     out.set(`.claude/skills/${skill}/SKILL.md`, text);
   }
   return out;
@@ -412,7 +414,7 @@ export function render(opts, catalog) {
       add(`${s.dir}/${rel}`, fill(fs.readFileSync(abs, 'utf8'), { ...values, ...stackValues(s) }, `${s.name}/template/${rel}`));
     }
   }
-  for (const [rel, text] of skillFiles(stacks, values, facts)) add(rel, text);
+  for (const [rel, text] of skillFiles(stacks, catalog.stacks, values, facts)) add(rel, text);
   add('.claude/hooks/project.json', hooksConfig(stacks, facts));
   add('.claude/launch.json', fill(launchConfig(stacks), values, 'launch.json'));
   const env = envEntries(catalog.kit, stacks);

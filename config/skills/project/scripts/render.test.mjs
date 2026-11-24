@@ -101,7 +101,8 @@ for (const { fe, be, terraform, ci, bmad } of combos) {
       assert.ok(has(rel), `${rel} exists`);
     }
     for (const hook of ['protect-config', 'guard-install', 'guard-commit', 'related-tests', 'migration-reminder']) assert.ok(has(`.claude/hooks/${hook}.mjs`), `${hook} hook`);
-    for (const skill of ['backend-structure', 'frontend-structure', 'migrations', 'docker']) assert.ok(has(`.claude/skills/${skill}/SKILL.md`), `${skill} skill`);
+    for (const skill of ['backend-structure', 'frontend-structure', 'migrations', 'docker', 'ub-mode']) assert.ok(has(`.claude/skills/${skill}/SKILL.md`), `${skill} skill`);
+    assert.ok(has('.claude/skills/ub-mode/LICENSE'), 'ub-mode ships with its MIT license');
     assert.equal(has('.claude/skills/terraform/SKILL.md'), terraform, 'terraform skill only with --terraform');
     assert.equal(all.some((f) => f.startsWith('infrastructure/')), terraform, 'infrastructure/ only with --terraform');
     assert.equal(has('.github/workflows/ci.yml'), ci, 'CI unless --no-ci');
@@ -128,7 +129,7 @@ for (const { fe, be, terraform, ci, bmad } of combos) {
       }
       assert.ok(inFolder > 0, `${dir}/ has files`);
     }
-    for (const f of all.filter((f) => f.startsWith('.claude/skills/'))) {
+    for (const f of all.filter((f) => f.startsWith('.claude/skills/') && f.endsWith('/SKILL.md'))) {
       const text = fs.readFileSync(path.join(root, f), 'utf8');
       assert.match(text, /^---\nname: [a-z-]+\ndescription: /, `${f}: frontmatter`);
       for (const o of catalog.stacks.filter((o) => ![fe, be, opts.picked.infrastructure].includes(o))) {

@@ -82,7 +82,7 @@ lockfiles go in this commit. Then `make down`.
 - What was created (stacks, with or without Terraform and CI) and the versions used, marking any
   untested one.
 - Frontend and backend URLs from the README.
-- Which project skill to read for what: `backend-structure`, `frontend-structure`, `migrations`,
-  `docker`, and `terraform` when present.
+- Which project skill to read for what: `ub-mode` (the process of every code change),
+  `backend-structure`, `frontend-structure`, `migrations`, `docker`, and `terraform` when present.
 - With `--bmad`: the BMAD version installed, and that its agents follow the structure skills.
 - Any step that failed and how it was fixed (a kit bug to report).

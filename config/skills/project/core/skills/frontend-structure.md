@@ -4,6 +4,9 @@ description: Where each frontend file goes in this project (@@FRONTEND_TITLE@@) 
 ---
 # Frontend structure
 
+Role: architect. Where files go and their shape. The process (tests first, root cause, refactor)
+comes from `ub-mode`; the size of the change comes from the request.
+
 `Foo` stands for any feature: replace the noun, keep the shape.
 
 ## One folder per component
@@ -69,9 +72,12 @@ both in the same commit. Only the schemas cross over, never the backend's classe
 
 ## Adding `Foo`
 
+This list says which files `Foo` needs, not the order of work: the order comes from `ub-mode`
+(the failing test first).
+
 1. The route file: routing only, it renders `<Foo />`.
-2. `components/Foo/apis/foo.contract.ts` mirrored from the backend, and `foo.api.ts`.
-3. `components/Foo/hooks/foo.keys.ts` and the query and mutation hooks.
+2. `components/Foo/apis/foo.contract.ts` mirrored from the backend, `foo.api.ts` and `index.ts`.
+3. `components/Foo/hooks/foo.keys.ts`, the query and mutation hooks and `index.ts` (keys stay out).
 4. `components/Foo/index.tsx`, then `tests/Foo.unit-test.tsx`.
 5. Children as `components/Foo/components/<Child>/`, same shape.
 
