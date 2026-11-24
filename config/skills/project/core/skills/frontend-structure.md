@@ -11,8 +11,8 @@ description: Where each frontend file goes in this project (@@FRONTEND_TITLE@@) 
 ```
 components/<Component>/
   index.tsx            JSX and composition only; reads one hook
-  apis/                <feature>.contract.ts (Zod schemas) + <feature>.api.ts (the calls)
-  hooks/               <feature>.keys.ts + use-<feature>-queries.ts / use-<feature>-mutations.ts
+  apis/                <feature>.contract.ts (Zod schemas) + <feature>.api.ts (the calls) + index.ts
+  hooks/               <feature>.keys.ts + use-<feature>-queries.ts / use-<feature>-mutations.ts + index.ts
   constants/           only values two or more files below share
   components/<Child>/  the same shape, recursively
   tests/<Component>.unit-test.tsx
@@ -31,6 +31,15 @@ The folder, not a suffix, groups a component with everything only it uses.
 - **Look before you create:** check `src/components/` and `src/components/ui/` first.
 - **Plain exported functions**, never an object grouping methods (`listFoos()`, not `fooApi.list()`).
 - **A hook used by one component lives inside it**; it moves up when a second one needs it.
+- **Barrels.** `apis/`, `hooks/` and `shared/api`, `shared/config` (and `shared/router` if the stack
+  has one) have an `index.ts`. Outside the folder, import through it; inside, by file. Keys and
+  tests are not re-exported.
+- **No repeated markup, styling or logic.** The second time the same element with the same classes,
+  JSX block, test helper or hook body appears, extract it. Buttons, inputs and textareas go to
+  `ui/Button`, `ui/Input`, `ui/Textarea`; test stubs to `src/test/`; helpers two features share to
+  `shared/lib/`. Search for a repeated `className` string or JSX shape before adding a raw
+  `<button>`, `<input>` or `<textarea>`. Use a native element only when no primitive fits (today,
+  the checkbox).
 
 ## Errors and toasts
 
@@ -74,3 +83,5 @@ both in the same commit. Only the schemas cross over, never the backend's classe
 - Are the contracts identical to the backend's?
 - Is every `ui/` primitive a folder, with no flat file beside it?
 - Does each test file sit in `tests/` named after its component?
+- Is any `className` string, JSX shape, helper or hook body repeated, or a raw `<button>`/`<input>`/`<textarea>` used where a `ui/` primitive exists?
+- Do imports from outside `apis/`, `hooks/` and `shared/*` go through their `index.ts`?

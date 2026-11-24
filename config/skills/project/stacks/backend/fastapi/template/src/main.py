@@ -4,9 +4,9 @@ import logging
 
 from fastapi import FastAPI
 
-from src.config.settings import get_settings
+from src.config import get_settings
 from src.routers.health_router import router as health_router
-from src.routers.http.domain_error_handlers import register_domain_error_handlers
+from src.routers.http import register_domain_error_handlers
 
 
 def create_app() -> FastAPI:

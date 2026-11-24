@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { env } from '@/shared/config/env';
+import { env } from '@/shared/config';
 import { ApiError } from './api-error';
 
 const TIMEOUT_MS = 15_000;

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getHealth } from '../apis/health.api';
+import { getHealth } from '../apis';
 import { healthKeys } from './health.keys';
 
 export function useHealthQuery() {

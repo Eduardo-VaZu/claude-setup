@@ -4,8 +4,8 @@ import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Toaster } from '@/components/ui/Toaster';
-import { queryClient } from '@/shared/api/query-client';
-import { router } from '@/shared/router/router';
+import { queryClient } from '@/shared/api';
+import { router } from '@/shared/router';
 
 // Wiring only: providers around the router.
 const root = document.getElementById('root');

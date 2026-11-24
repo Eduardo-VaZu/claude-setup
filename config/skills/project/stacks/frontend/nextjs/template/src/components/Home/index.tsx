@@ -1,6 +1,6 @@
 'use client';
 
-import { useHealthQuery } from './hooks/use-health-queries';
+import { useHealthQuery } from './hooks';
 
 // JSX only: the state comes from the hook.
 export function Home() {

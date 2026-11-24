@@ -29,7 +29,7 @@ backend/
           create_foo_handler.py    the handler alone
           tests/test_create_foo_contract.py
     persistency/
-      models/                 foo.py; __init__.py re-exports every model
+      models/                 foo.py; __init__.py re-exports every model (and `metadata`)
       repositories/           base_repository.py + base_repository_adapter.py
         foo/                  foo_repository.py (port) + foo_repository_adapter.py
       transactions/           unit_of_work.py (port) + unit_of_work_adapter.py + repositories.py
@@ -41,6 +41,24 @@ backend/
 ```
 
 `repositories/`, `transactions/` and `use_cases/` do not exist yet: the first resource creates them.
+
+### Barrels
+
+A package's `__init__.py` re-exports its public API with an `__all__`. Outside the package, import
+through it (`from src.config import get_settings`); inside the package, import by file, so a
+barrel never imports itself in a cycle.
+
+| Package | Barrel exports |
+|---|---|
+| `use_cases/<group>/<use_case>/`, `use_cases/<group>/` | handler, command or query, contract; the group's contract, mapper |
+| `config/` | `get_settings`, `Settings`, `get_engine`, `get_session` |
+| `shared/domain/` | the domain errors |
+| `routers/http/` | `register_domain_error_handlers` |
+| `persistency/models/` | every model, plus `metadata` |
+| `persistency/repositories/`, `transactions/`, `checks/` | **ports only**, never an adapter |
+
+`persistency/dependencies.py` is the one module that imports adapters, by file, and it is not
+re-exported. Every barrel has `__all__` (ruff `F401` needs it). Tests import by file.
 
 ### Names
 
@@ -175,8 +193,7 @@ builds the group's handlers from the ports; a router declares
 
 `routers/http/domain_error_handlers.py` maps `NotFoundError` 404, `ConflictError` 409,
 `BusinessRuleError` 422; anything else 500 with a generic body. FastAPI's own validation answers 422
-for a malformed body: keep it, or add a handler for `RequestValidationError` if the frontend needs
-400. A unique-index violation is caught in the adapter (`IntegrityError`) and raised as `ConflictError`.
+for a malformed body: keep it, and make the frontend read 422 as invalid input. A unique-index violation is caught in the adapter (`IntegrityError`) and raised as `ConflictError`.
 
 ### Configuration
 
@@ -195,9 +212,11 @@ is a field there, a key in `.env.example` and a line in the backend's `environme
 ### Adding `Foo`, concretely
 
 1. `persistency/models/foo.py` (`class Foo(SQLModel, table=True)`), re-exported in `models/__init__.py`.
+   Every new package gets its `__init__.py` barrel with `__all__` (see Barrels).
 2. `make migrate`, `make migration-generate name=AddFoo`, read it, `make migrate`.
 3. `repositories/foo/` port and adapter; `foos` in `Repositories` and in `UnitOfWorkAdapter`.
-4. `use_cases/foos/`: `foo_contract.py`, `foo_mapper.py`, `dependencies.py`, one package per use case.
+4. `use_cases/foos/`: `foo_contract.py`, `foo_mapper.py`, `dependencies.py`, one package per use case,
+   each with its barrel, and one for the group (never `dependencies.py` in it).
 5. `routers/foos_router.py`, included in `main.py`.
 6. `tests/integration/test_foos_router.py`: every route and status; unit tests for contract and mapper.
 7. Mirror the contract in the frontend.
@@ -205,6 +224,8 @@ is a field there, a key in `.env.example` and a line in the backend's `environme
 ### Traps
 
 - **A model not re-exported from `models/__init__.py`** gives an empty autogenerate.
+- **A barrel that exports an adapter** lets a use case reach it by accident: ports only.
+- **A package without `__all__`** fails ruff `F401` or hides what is public.
 - **`Depends` in a default value** trips ruff B008; use `Annotated`.
 - **The async engine is per event loop.** Never create one at import time in a test module.
 - **pyright strict** reports `Unknown` types from untyped libraries: wrap them behind a typed port.

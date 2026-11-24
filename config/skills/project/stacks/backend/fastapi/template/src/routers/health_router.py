@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
 
-from src.persistency.checks.database.database_check import DatabaseCheck
+from src.persistency.checks.database import DatabaseCheck
 from src.persistency.dependencies import database_check
 from src.routers.health_contract import HealthResponse
 

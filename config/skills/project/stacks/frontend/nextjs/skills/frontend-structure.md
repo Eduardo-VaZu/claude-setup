@@ -16,9 +16,9 @@ frontend/src/
   components/RouteError/   rendered by app/error.tsx; NotFound/ by app/not-found.tsx
   components/<Component>/  the shape above; Home/ is the example
   components/ui/           shadcn primitives, one folder each (Toaster/)
-  shared/api/              api-client.ts, api-error.ts, query-client.ts
-  shared/config/env.ts     NEXT_PUBLIC_* validated with Zod
-  shared/lib/utils.ts      cn(), for shadcn
+  shared/api/              api-client.ts, api-error.ts, query-client.ts, index.ts
+  shared/config/           env.ts (NEXT_PUBLIC_* validated with Zod), index.ts
+  shared/lib/utils.ts      cn(), for shadcn; helpers two features share
   test/                    setup.ts, query-wrapper.tsx
 ```
 

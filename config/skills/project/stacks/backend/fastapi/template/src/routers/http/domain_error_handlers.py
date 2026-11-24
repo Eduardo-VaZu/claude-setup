@@ -5,7 +5,7 @@ import logging
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from src.shared.domain.errors import BusinessRuleError, ConflictError, DomainError, NotFoundError
+from src.shared.domain import BusinessRuleError, ConflictError, DomainError, NotFoundError
 
 _STATUS_BY_ERROR: dict[type[DomainError], int] = {
     NotFoundError: status.HTTP_404_NOT_FOUND,

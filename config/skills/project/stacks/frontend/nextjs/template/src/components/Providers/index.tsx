@@ -3,7 +3,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Toaster } from '@/components/ui/Toaster';
-import { getQueryClient } from '@/shared/api/query-client';
+import { getQueryClient } from '@/shared/api';
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
