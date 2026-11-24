@@ -186,3 +186,17 @@ test('hooks: block what they should, let the rest through', () => {
   assert.equal(hook('migration-reminder', { tool_input: { file_path: path.join(root, 'README.md') }, cwd: root }).status, 0, 'other edits do not');
   assert.equal(hook('guard-commit', bash('git status')).status, 0, 'only git commit is checked');
 });
+
+test('render skips __pycache__ a host Python run leaves in a template', () => {
+  const cache = path.join(of('backend')[0].root, 'template', '__pycache__');
+  const existed = fs.existsSync(cache);
+  fs.mkdirSync(cache, { recursive: true });
+  fs.writeFileSync(path.join(cache, 'probe.cpython-314.pyc'), Buffer.from([0x00, 0xff]));
+  try {
+    const { files: out } = render(parseArgs([of('frontend')[0].aliases[0], of('backend')[0].aliases[0], 'pycache', '--no-bmad'], catalog), catalog);
+    assert.ok(![...out.keys()].some((f) => f.includes('__pycache__')), 'no __pycache__ in the project');
+  } finally {
+    if (existed) fs.rmSync(path.join(cache, 'probe.cpython-314.pyc'));
+    else fs.rmSync(cache, { recursive: true, force: true });
+  }
+});

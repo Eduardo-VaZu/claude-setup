@@ -330,6 +330,8 @@ function stackValues(s) {
 // and %fact=value% folders merged into their parent when the fact matches (skipped otherwise).
 function* walk(dir, facts, rel = '') {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    // Bytecode a host Python run leaves in a template is never part of a project.
+    if (entry.name === '__pycache__') continue;
     const abs = path.join(dir, entry.name);
     const cond = entry.name.match(CONDITION);
     if (cond) {
