@@ -27,8 +27,7 @@ healthy or done, and fails naming the one that is not.
 database   healthcheck pg_isready
   ├─ pgadmin     healthcheck GET /misc/ping
   └─ migrations  one-shot, must exit 0
-       └─ backend    healthcheck GET /health (2xx: up and reaching the database)
-            └─ frontend   healthcheck GET / (the dev server answers)
+       └─ backend    healthcheck GET /health (2xx: up and reaching the database)@@FRONTEND_TREE@@
 ```
 
 - **Every long-running service has a healthcheck**, and depends on the services it calls with

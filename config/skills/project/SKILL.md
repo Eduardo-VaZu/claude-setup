@@ -1,7 +1,7 @@
 ---
 name: project
-description: Create a new full-stack project (backend, frontend, Docker, migrations, optional Terraform, CI) with its own Claude skills, for any stack in the catalog.
-argument-hint: <frontend> <backend> [name] [--terraform] [--no-ci] [--no-bmad]
+description: Create a new project (backend, optional frontend, Docker, migrations, optional Terraform, CI) with its own Claude skills, for any stack in the catalog - also a backend alone, such as the scraper with its Telegram bot.
+argument-hint: [<frontend>] <backend> [name] [--terraform] [--no-ci] [--no-bmad]
 disable-model-invocation: true
 ---
 # /project
@@ -25,9 +25,12 @@ The script: `node "${CLAUDE_SKILL_DIR}/scripts/render.mjs" ...` (below as `rende
 ## 1. Resolve the arguments
 
 Run `render catalog`. Map each argument to a stack by its aliases (order does not matter: an alias
-belongs to one kind); what is not an alias or an option is the name. If the frontend, the backend
-or the name is missing or unknown, list the stacks with their aliases and ask for everything
-missing **in one question**. Options: `--terraform` (adds `infrastructure/`), `--no-ci`,
+belongs to one kind); what is not an alias or an option is the name. The frontend is optional:
+`/project scraper <name>` is a backend alone. If the backend or the name is missing or unknown, or
+an argument looks like a frontend that is not in the catalog, list the stacks with their aliases
+and ask for everything missing **in one question**. A backend whose `stack.json` has `extends` is
+its parent plus its own files (`scraper` is `fastapi` plus the scraping worker, the browser
+service and the Telegram bot). Options: `--terraform` (adds `infrastructure/`; needs a frontend), `--no-ci`,
 `--no-bmad` (skips the BMad Method, which every project gets by default, always at its latest
 version: it is not in `check-versions`).
 
@@ -35,7 +38,7 @@ Stop if `./<name>/` exists and is not empty.
 
 ## 2. Versions
 
-Run `render check-versions <frontend> <backend>` (add the infrastructure stack's name with
+Run `render check-versions [<frontend>] <backend>` (add the infrastructure stack's name with
 `--terraform`). Each row has `tested`, `latest`, `newer`, `major`, and maybe `hold` (why it is pinned).
 
 - Nothing newer, or only rows with a `hold`: use the tested versions.
@@ -53,7 +56,7 @@ Run `render <args> --dry-run` and show the tree with the stacks and versions. Wa
 
 ## 4. Create
 
-`render <frontend> <backend> <name> [--terraform] [--no-ci] [--no-bmad] [--versions <file>]` (one call; the
+`render [<frontend>] <backend> <name> [--terraform] [--no-ci] [--no-bmad] [--versions <file>]` (one call; the
 permission prompt here is expected). It prints the files it created, never their contents.
 
 ## 5. Build
@@ -85,9 +88,10 @@ lockfiles go in this commit. Then `make down`.
 
 - What was created (stacks, with or without Terraform and CI) and the versions used, marking any
   untested one.
-- Frontend and backend URLs from the README.
+- Frontend (if any) and backend URLs from the README. For `scraper`: how to set `TELEGRAM_BOT_TOKEN`
+  and `TELEGRAM_CHAT_IDS` (the backend README), and that a new project scrapes no store yet.
 - Which project skill to read for what: `ub-mode` (the process of every code change),
-  `backend-structure`, `frontend-structure`, `migrations`, `docker`, and `terraform` when present.
+  `backend-structure`, `frontend-structure` (with a frontend), `migrations`, `docker`, and `terraform` when present.
 - Unless `--no-bmad`: the BMAD version installed, and that its agents follow the structure skills
   and `ub-mode`.
 - Any step that failed and how it was fixed (a kit bug to report).

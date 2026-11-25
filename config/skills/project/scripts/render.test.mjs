@@ -79,6 +79,8 @@ test('arguments: any order, aliases, and one question for what is missing', () =
   assert.throws(() => parseArgs(['react', 'rails', 'demo'], catalog), /missing: backend|unknown stack/);
   assert.throws(() => parseArgs(['react', 'next', 'python', 'demo'], catalog), /two frontends/);
   assert.throws(() => parseArgs(['react', 'python', '../demo'], catalog), /valid folder name/);
+  assert.equal(parseArgs(['python', 'demo'], catalog).picked.frontend, undefined, 'the frontend is optional');
+  assert.throws(() => parseArgs(['python', 'demo', '--terraform'], catalog), /--terraform needs a frontend/);
   assert.equal(parseArgs(['react', 'python', 'demo'], catalog).bmad, true, 'BMAD by default');
   assert.equal(parseArgs(['react', 'python', 'demo', '--no-bmad'], catalog).bmad, false, '--no-bmad turns it off');
 });
@@ -87,11 +89,12 @@ const combos = [];
 for (const fe of of('frontend')) for (const be of of('backend')) for (const terraform of [false, true]) combos.push({ fe, be, terraform, ci: true, bmad: false });
 combos.push({ fe: of('frontend')[0], be: of('backend')[0], terraform: false, ci: false, bmad: false });
 combos.push({ fe: of('frontend')[1], be: of('backend')[1], terraform: false, ci: true, bmad: true });
+for (const be of of('backend')) combos.push({ fe: null, be, terraform: false, ci: true, bmad: false });
 
 for (const { fe, be, terraform, ci, bmad } of combos) {
-  const name = `${fe.name}-${be.name}${terraform ? '-tf' : ''}${ci ? '' : '-noci'}${bmad ? '-bmad' : ''}`;
+  const name = `${fe ? fe.name : 'nofe'}-${be.name}${terraform ? '-tf' : ''}${ci ? '' : '-noci'}${bmad ? '-bmad' : ''}`;
   test(`renders ${name}`, () => {
-    const argv = [fe.aliases[0], be.aliases[0], name, ...(terraform ? ['--terraform'] : []), ...(ci ? [] : ['--no-ci']), ...(bmad ? [] : ['--no-bmad'])];
+    const argv = [...(fe ? [fe.aliases[0]] : []), be.aliases[0], name, ...(terraform ? ['--terraform'] : []), ...(ci ? [] : ['--no-ci']), ...(bmad ? [] : ['--no-bmad'])];
     const opts = parseArgs(argv, catalog);
     const root = write(render(opts, catalog), tmp);
     const all = files(root);
@@ -99,11 +102,13 @@ for (const { fe, be, terraform, ci, bmad } of combos) {
 
     for (const rel of ['Makefile', 'docker-compose.yml', '.env.example', '.env', '.gitignore', '.gitattributes', 'README.md', 'CLAUDE.md',
       '.claude/settings.json', '.claude/launch.json', '.claude/hooks/project.json', 'docker/database/create-test-database.sql',
-      'backend/Dockerfile', 'frontend/Dockerfile']) {
+      'backend/Dockerfile', ...(fe ? ['frontend/Dockerfile'] : [])]) {
       assert.ok(has(rel), `${rel} exists`);
     }
     for (const hook of ['protect-config', 'guard-install', 'guard-commit', 'related-tests', 'migration-reminder']) assert.ok(has(`.claude/hooks/${hook}.mjs`), `${hook} hook`);
-    for (const skill of ['backend-structure', 'frontend-structure', 'migrations', 'docker', 'ub-mode']) assert.ok(has(`.claude/skills/${skill}/SKILL.md`), `${skill} skill`);
+    assert.equal(has('.claude/skills/frontend-structure/SKILL.md'), Boolean(fe), 'frontend-structure only with a frontend');
+    assert.equal(all.some((f) => f.startsWith('frontend/')), Boolean(fe), 'frontend/ only with a frontend');
+    for (const skill of ['backend-structure', 'migrations', 'docker', 'ub-mode']) assert.ok(has(`.claude/skills/${skill}/SKILL.md`), `${skill} skill`);
     assert.ok(has('.claude/skills/ub-mode/LICENSE'), 'ub-mode ships with its MIT license');
     assert.equal(has('.claude/skills/terraform/SKILL.md'), terraform, 'terraform skill only with --terraform');
     assert.equal(all.some((f) => f.startsWith('infrastructure/')), terraform, 'infrastructure/ only with --terraform');
@@ -117,13 +122,15 @@ for (const { fe, be, terraform, ci, bmad } of combos) {
     assert.deepEqual(emptyDirs(root), [], 'no empty folders');
 
     // Each folder holds exactly its stack's template: nothing from another stack.
-    for (const s of opts.picked.infrastructure ? [fe, be, opts.picked.infrastructure] : [fe, be]) {
+    for (const s of [fe, be, opts.picked.infrastructure].filter(Boolean)) {
       const dir = s.dir || s.kind;
       const inFolder = all.filter((f) => f.startsWith(`${dir}/`)).length;
       const others = catalog.stacks.filter((o) => o.kind === s.kind && o !== s);
       for (const o of others) {
-        const own = new Set(files(path.join(s.root, 'template')));
-        const foreign = files(path.join(o.root, 'template')).filter((f) => !own.has(f) && !f.includes('%'));
+        // A stack that extends another owns its parent's template too.
+        const tree = (x) => x.roots.flatMap((root) => files(path.join(root, 'template')));
+        const own = new Set(tree(s));
+        const foreign = tree(o).filter((f) => !own.has(f) && !f.includes('%'));
         for (const f of foreign) {
           const out = f.split('/').map((p) => (p.startsWith('dot-') ? `.${p.slice(4)}` : p)).join('/');
           assert.ok(!has(`${dir}/${out}`), `${dir}/${out} belongs to ${o.name}, not ${s.name}`);
@@ -134,7 +141,7 @@ for (const { fe, be, terraform, ci, bmad } of combos) {
     for (const f of all.filter((f) => f.startsWith('.claude/skills/') && f.endsWith('/SKILL.md'))) {
       const text = fs.readFileSync(path.join(root, f), 'utf8');
       assert.match(text, /^---\nname: [a-z-]+\ndescription: /, `${f}: frontmatter`);
-      for (const o of catalog.stacks.filter((o) => ![fe, be, opts.picked.infrastructure].includes(o))) {
+      for (const o of catalog.stacks.filter((o) => ![fe, be, opts.picked.infrastructure].includes(o) && o.name !== be.extends)) {
         assert.ok(!text.includes(o.title), `${f} mentions no other stack (${o.name})`);
       }
     }
@@ -145,7 +152,7 @@ for (const { fe, be, terraform, ci, bmad } of combos) {
     for (const json of all.filter((f) => f.endsWith('package.json') || f.endsWith('stack.json'))) JSON.parse(fs.readFileSync(path.join(root, json), 'utf8'));
 
     const makefile = fs.readFileSync(path.join(root, 'Makefile'), 'utf8');
-    for (const target of ['up', 'down', 'clean', 'build', 'logs', 'lint', 'typecheck', 'test', 'test-unit', 'test-int', 'migrate', 'migration-generate', 'migration-check', 'lock', 'add-backend', 'add-frontend', 'sh-backend', 'sh-frontend']) {
+    for (const target of ['up', 'down', 'clean', 'build', 'logs', 'lint', 'typecheck', 'test', 'test-unit', 'test-int', 'migrate', 'migration-generate', 'migration-check', 'lock', 'add-backend', 'sh-backend', ...(fe ? ['add-frontend', 'sh-frontend'] : [])]) {
       assert.match(makefile, new RegExp(`^${target}:`, 'm'), `make ${target}`);
     }
     if (terraform) for (const target of ['infra-validate', 'infra-plan', 'infra-apply']) assert.match(makefile, new RegExp(`^${target}:`, 'm'), `make ${target}`);
@@ -155,14 +162,17 @@ for (const { fe, be, terraform, ci, bmad } of combos) {
       assert.match(line.trim(), /^(\$\(RUN\)|docker compose |\$\(info|\$\(if |@exit 0)/, `recipe runs in a container: ${line}`);
     }
     const compose = fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8');
-    for (const service of ['database:', 'pgadmin:', 'migrations:', 'backend:', 'frontend:', 'backend-tools:', 'frontend-tools:']) assert.ok(compose.includes(`\n  ${service}`), `compose ${service}`);
+    const longRunning = ['database', 'pgadmin', 'backend', ...(fe ? ['frontend'] : []), ...(be.name === 'scraper' ? ['worker', 'browser'] : [])];
+    assert.equal(compose.includes('\n  frontend:'), Boolean(fe), 'frontend service only with a frontend');
+    for (const service of ['database:', 'pgadmin:', 'migrations:', 'backend:', 'backend-tools:', ...(fe ? ['frontend:', 'frontend-tools:'] : [])]) assert.ok(compose.includes(`\n  ${service}`), `compose ${service}`);
     assert.match(compose, /"127\.0\.0\.1:\$\{PGADMIN_PORT:-5050\}:80"/, 'pgAdmin on localhost only');
     // Every long-running service has a healthcheck; the frontend waits for a healthy backend.
-    for (const service of ['database', 'pgadmin', 'backend', 'frontend']) {
+    for (const service of longRunning) {
       const block = compose.split(`\n  ${service}:\n`)[1].split(/\n  [a-z-]+:\n/)[0];
       assert.match(block, /\n    healthcheck:\n/, `${service} has a healthcheck`);
     }
-    assert.match(compose, /\n  frontend:\n[\s\S]*?depends_on:\n      backend:\n        condition: service_healthy/, 'frontend waits for a healthy backend');
+    if (fe) assert.match(compose, /\n  frontend:\n[\s\S]*?depends_on:\n      backend:\n        condition: service_healthy/, 'frontend waits for a healthy backend');
+    if (!fe) for (const f of ['README.md', 'CLAUDE.md', '.claude/skills/docker/SKILL.md']) assert.ok(!/frontend/i.test(fs.readFileSync(path.join(root, f), 'utf8')), `${f} names no frontend`);
     assert.equal(compose.includes('\n  terraform:'), terraform, 'terraform service only with --terraform');
     assert.equal(compose.includes('\n  bmad:'), bmad, 'bmad service unless --no-bmad');
     assert.equal(/^bmad:/m.test(makefile), bmad, 'make bmad unless --no-bmad');

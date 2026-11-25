@@ -18,7 +18,7 @@ make test-int                 # against <DB_NAME>_test, never the dev database
 make migrate                  # apply pending migrations
 make migration-generate name=AddFoo
 make migration-check          # model and migrations agree, creates no file
-make add-backend pkg=<name>   # dependencies: never install on the host (add-frontend too)
+make add-backend pkg=<name>   # dependencies: never install on the host (@@ADD_TARGETS@@)
 make lock                     # after editing a manifest by hand
 ```
 
@@ -26,8 +26,7 @@ make lock                     # after editing a manifest by hand
 
 - `ub-mode`: before any code change (feature, bug fix, refactor). The process: failing test first,
   root cause, refactor with proof, a short report.
-- `backend-structure`: where a backend file goes, layers, naming, the checklist to add `Foo`.
-- `frontend-structure`: components, API calls, data hooks, routes, UI primitives.
+- `backend-structure`: where a backend file goes, layers, naming, the checklist to add `Foo`.@@FRONTEND_SKILL@@
 - `migrations`: any change to a file the ORM maps.
 - `docker`: Dockerfiles, `docker-compose.yml`, the Makefile.
 @@TERRAFORM_SKILL@@@@BMAD_SKILL@@
@@ -36,7 +35,7 @@ make lock                     # after editing a manifest by hand
 
 Each skill decides one thing; on a clash the owner of that topic wins.
 
-- **Architect** (`backend-structure`, `frontend-structure`, `migrations`, `docker`): where a file
+- **Architect** (@@STRUCTURE_SKILLS@@, `migrations`, `docker`): where a file
   goes, its shape, names, which test suite.
 - **Engineer** (`ub-mode`): the order of work and its proof, inside the architect's shape.
 - **Scope**: the request. Build what was asked, never skip a test, a layer or a validation to make it smaller.
@@ -47,8 +46,7 @@ tests → the structure skill's review checklist → report in two or three line
 
 ## Hard rules
 
-- **The schema changes only through migrations.** Generate, read the file, apply.
-- **Contracts are mirrored by hand** between backend and frontend, in the same commit.
+- **The schema changes only through migrations.** Generate, read the file, apply.@@CONTRACT_RULE@@
 - **No escape hatches:** no `any`-style types, no comments that switch a check off.
 - **Never read or print `.env`.** Change `.env.example` and tell the user to update `.env`.
 - **Dependencies are installed in containers**, with `make add-<folder>` or `make lock`.

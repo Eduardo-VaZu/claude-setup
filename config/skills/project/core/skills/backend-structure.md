@@ -87,7 +87,7 @@ This list says which files `Foo` needs, not the order of work: the order comes f
 3. Use cases: per use case a folder with contract, command or query, and handler.
 4. The edge file for `foos`, registered with the others.
 5. Tests: unit for contracts and mappers, integration for every route and status.
-6. Mirror the contract in the frontend, in the same commit.
+6. Mirror the contract in the frontend, if the project has one, in the same commit.
 
 ## Review checklist
 
@@ -103,4 +103,4 @@ Answer each with yes or no; a no is a finding.
 - Does each schema live at the narrowest level that uses it?
 - Does each test file's name and folder match its suite?
 - Are there empty folders or pass-through modules?
-- Did the backend and frontend contracts change together?
+- Did the backend and frontend contracts change together (when there is a frontend)?

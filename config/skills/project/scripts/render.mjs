@@ -3,7 +3,7 @@
 // assembles the project's skills and writes .env.example and .env. Node standard library only.
 // It knows no language: everything specific to a stack comes from stacks/<kind>/<name>/.
 //
-//   node render.mjs <frontend> <backend> <name> [--terraform] [--no-ci] [--no-bmad] [--versions <file.json>] [--out <dir>] [--dry-run]
+//   node render.mjs [<frontend>] <backend> <name> [--terraform] [--no-ci] [--no-bmad] [--versions <file.json>] [--out <dir>] [--dry-run]
 //   node render.mjs catalog                       the stacks, their aliases and tested versions (JSON)
 //   node render.mjs check-versions [<alias>...]   tested versus latest version of each package (JSON)
 //
@@ -39,6 +39,13 @@ export function loadCatalog(kit = KIT) {
       stacks.push({ ...stack, root: path.join(dir, name) });
     }
   }
+  for (const [i, s] of stacks.entries()) {
+    s.roots = [s.root];
+    if (!s.extends) continue;
+    const parent = stacks.find((o) => o.kind === s.kind && o.name === s.extends);
+    if (!parent || parent.extends) throw new Error(`${s.name}: extends "${s.extends}", which is not a ${s.kind} without extends`);
+    stacks[i] = inherit(parent, s);
+  }
   const seen = new Map();
   for (const s of stacks) {
     for (const alias of [s.name, ...s.aliases]) {
@@ -48,6 +55,24 @@ export function loadCatalog(kit = KIT) {
     }
   }
   return { stacks, kit: readJson(path.join(kit, 'core', 'kit.json')), byAlias: seen };
+}
+
+// A stack with "extends" is its parent plus its own additions: its stack.json fields are added
+// to the parent's, its template files and compose services go on top, its skill parts after.
+function inherit(p, s) {
+  const union = (a = [], b = []) => [...new Set([...a, ...b])];
+  return {
+    ...p, ...s,
+    roots: [p.root, s.root],
+    versions: { ...p.versions, ...s.versions },
+    targets: { ...p.targets, ...s.targets },
+    env: [...p.env, ...(s.env || [])],
+    gitignore: union(p.gitignore, s.gitignore),
+    rules: [...p.rules, ...(s.rules || [])],
+    migrationTriggers: union(p.migrationTriggers, s.migrationTriggers),
+    generated: union(p.generated, s.generated),
+    exports: { ...p.exports, ...s.exports },
+  };
 }
 
 function listing(catalog) {
@@ -87,11 +112,14 @@ export function parseArgs(argv, catalog) {
     if (opts.picked[stack.kind]) throw new UsageError(`two ${stack.kind}s given: ${opts.picked[stack.kind].name} and ${stack.name}`);
     opts.picked[stack.kind] = stack;
   }
-  const missing = ['frontend', 'backend'].filter((k) => !opts.picked[k]);
+  // The frontend is optional: a project may be a backend alone (a bot, a scraper).
+  const missing = ['backend'].filter((k) => !opts.picked[k]);
   if (opts.name === undefined) missing.push('name');
   if (missing.length) throw new UsageError(`missing: ${missing.join(', ')}. Available:\n${listing(catalog)}`);
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(opts.name)) throw new UsageError(`"${opts.name}" is not a valid folder name (letters, digits, . _ -)`);
   if (opts.terraform) {
+    // The infrastructure hosts the frontend the way its stack says (static or server).
+    if (!opts.picked.frontend) throw new UsageError('--terraform needs a frontend');
     const infra = catalog.stacks.filter((s) => s.kind === 'infrastructure');
     if (infra.length !== 1) throw new UsageError('--terraform needs exactly one infrastructure stack in the catalog');
     opts.picked.infrastructure = infra[0];
@@ -119,7 +147,7 @@ export function projectFacts(opts) {
     name: opts.name,
     slug,
     db: slug.replace(/-/g, '_'),
-    hosting: opts.picked.frontend.hosting,
+    hosting: opts.picked.frontend ? opts.picked.frontend.hosting : 'none',
     terraform: String(opts.terraform),
     ci: String(opts.ci),
   };
@@ -274,7 +302,24 @@ function gitignore(kit, stacks) {
 }
 
 function composeServices(stacks, values) {
-  return stacks.map((s) => fill(fs.readFileSync(path.join(s.root, 'compose.yml'), 'utf8'), { ...values, ...stackValues(s) }, `${s.name}/compose.yml`).trimEnd()).join('\n\n');
+  return stacks.flatMap((s) => s.roots
+    .map((root) => path.join(root, 'compose.yml'))
+    .filter(exists)
+    .map((file) => fill(fs.readFileSync(file, 'utf8'), { ...values, ...stackValues(s) }, `${s.name}: ${file}`).trimEnd())).join('\n\n');
+}
+
+// The lines of the core templates that name the frontend, empty in a backend-only project.
+function frontendBlocks(stacks) {
+  const fe = stacks.find((s) => s.kind === 'frontend');
+  const apps = stacks.filter((s) => s.kind !== 'infrastructure');
+  return {
+    ADD_TARGETS: apps.map((s) => `add-${s.dir}`).join(', '),
+    FRONTEND_URL: fe ? `- Frontend: http://localhost:${fe.hostPort}\n` : '',
+    FRONTEND_SKILL: fe ? '\n- `frontend-structure`: components, API calls, data hooks, routes, UI primitives.' : '',
+    STRUCTURE_SKILLS: fe ? '`backend-structure`, `frontend-structure`' : '`backend-structure`',
+    CONTRACT_RULE: fe ? '\n- **Contracts are mirrored by hand** between backend and frontend, in the same commit.' : '',
+    FRONTEND_TREE: fe ? '\n            └─ frontend   healthcheck GET / (the dev server answers)' : '',
+  };
 }
 
 // The BMad Method, always its latest release: no pin, by choice. Only bmm (bundled in the npm
@@ -354,10 +399,10 @@ function skillFiles(stacks, allStacks, values, facts) {
   for (const file of fs.readdirSync(coreDir).filter((f) => f.endsWith('.md')).sort()) {
     const skill = file.slice(0, -3);
     const parts = stacks
-      .map((s) => ({ s, p: path.join(s.root, 'skills', file) }))
+      .flatMap((s) => s.roots.map((root) => ({ s, p: path.join(root, 'skills', file) })))
       .filter(({ p }) => exists(p));
     // A skill that some stack completes belongs to that stack (terraform); one no stack completes goes in every project.
-    const stackBound = allStacks.some((s) => exists(path.join(s.root, 'skills', file)));
+    const stackBound = allStacks.some((s) => s.roots.some((root) => exists(path.join(root, 'skills', file))));
     if (stackBound && !parts.length) continue;
     const core = fs.readFileSync(path.join(coreDir, file), 'utf8').trimEnd();
     const body = parts.map(({ s, p }) => fill(fs.readFileSync(p, 'utf8'), { ...values, ...stackValues(s) }, `${s.name}/skills/${file}`).trimEnd());
@@ -392,7 +437,7 @@ export function render(opts, catalog) {
     for (const [key, value] of Object.entries(s.exports || {})) values[`${K}_${upper(key)}`] = String(value);
   }
   values.FRONTEND_HOSTING = facts.hosting;
-  Object.assign(values, makeBlocks(stacks), claudeBlocks(stacks));
+  Object.assign(values, makeBlocks(stacks), claudeBlocks(stacks), frontendBlocks(stacks));
   values.MAKE_TARGETS = fill(values.MAKE_TARGETS, values, 'make targets');
   Object.assign(values, bmadBlocks(opts.bmad));
   values.COMPOSE_SERVICES = composeServices(stacks, values) + (opts.bmad ? `\n\n${BMAD_SERVICE}` : '');
@@ -413,8 +458,10 @@ export function render(opts, catalog) {
     add(rel, fill(fs.readFileSync(abs, 'utf8'), values, `core/templates/${rel}`));
   }
   for (const s of stacks) {
-    const dir = path.join(s.root, 'template');
-    for (const [rel, abs] of walk(dir, facts)) {
+    // A child's file replaces its parent's at the same path.
+    const sources = new Map();
+    for (const root of s.roots) for (const [rel, abs] of walk(path.join(root, 'template'), facts)) sources.set(rel, abs);
+    for (const [rel, abs] of sources) {
       add(`${s.dir}/${rel}`, fill(fs.readFileSync(abs, 'utf8'), { ...values, ...stackValues(s) }, `${s.name}/template/${rel}`));
     }
   }
@@ -514,7 +561,7 @@ async function checkVersions(args, catalog) {
 async function main(argv) {
   const catalog = loadCatalog();
   if (argv[0] === 'catalog') {
-    const out = catalog.stacks.map(({ root, ...s }) => ({ kind: s.kind, name: s.name, title: s.title, aliases: s.aliases, hosting: s.hosting, versions: s.versions }));
+    const out = catalog.stacks.map(({ root, ...s }) => ({ kind: s.kind, name: s.name, title: s.title, aliases: s.aliases, extends: s.extends, hosting: s.hosting, versions: s.versions }));
     console.log(JSON.stringify({ stacks: out, kit: catalog.kit.versions }, null, 2));
     return;
   }

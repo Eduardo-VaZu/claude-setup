@@ -8,11 +8,10 @@ The host needs only **Docker** (Docker Desktop on Windows and macOS) and **make*
 (Windows: `winget install ezwinports.make`). Every command runs in a container.
 
 ```bash
-make up        # database, pgAdmin, migrations, backend and frontend
+make up        # database, pgAdmin, migrations and every app
 ```
 
-- Frontend: http://localhost:@@FRONTEND_HOST_PORT@@
-- Backend: http://localhost:@@BACKEND_HOST_PORT@@/health
+@@FRONTEND_URL@@- Backend: http://localhost:@@BACKEND_HOST_PORT@@/health
 - pgAdmin: http://localhost:<PGADMIN_PORT> (5050 by default). Log in with `PGADMIN_EMAIL` and
   `PGADMIN_PASSWORD`; the database is already listed, and asks once for `DB_PASSWORD`.
 
@@ -28,7 +27,7 @@ make lint / typecheck / test-unit / test-int   # what CI runs
 make migrate                                   # apply pending migrations
 make migration-generate name=AddFoo            # diff the models against the database
 make migration-check                           # fail if a model change has no migration
-make add-backend pkg=<name>                    # add a dependency (also add-frontend)
+make add-backend pkg=<name>                    # add a dependency (@@ADD_TARGETS@@)
 make lock                                      # rewrite the lockfiles after editing a manifest
 make build                                     # rebuild after a manifest, Dockerfile or config change
 make clean                                     # stop and delete the database volume

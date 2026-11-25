@@ -1,0 +1,26 @@
+{
+  "kind": "backend",
+  "name": "scraper",
+  "extends": "fastapi",
+  "title": "FastAPI plus a scraping worker with a Telegram bot (httpx, selectolax, Playwright, aiogram), with uv",
+  "aliases": ["scraper", "scraping"],
+  "env": [
+    { "key": "TELEGRAM_BOT_TOKEN", "example": "", "comment": "Bot token from @BotFather. Empty: the worker scrapes and only logs the price changes, with no bot" },
+    { "key": "TELEGRAM_CHAT_IDS", "example": "[]", "comment": "JSON list of the chat ids that get the price changes, e.g. [123456]. /start in the bot tells a chat its id" },
+    { "key": "SCRAPE_INTERVAL_MINUTES", "example": "60", "comment": "Minutes between two scraping rounds" }
+  ],
+  "rules": [
+    "A store is a `StoreScraper` in `backend/src/scraping/stores/`, listed in `STORES`: it returns `ScrapedProduct`s and never touches the database, the bot or another store.",
+    "Scrape politely: one store at a time, the shared HTTP client, the browser service only when plain HTTP cannot read the store."
+  ],
+  "versions": {
+    "aiogram": { "version": "3.34.0", "registry": "pypi", "docs": ["aiogram"] },
+    "selectolax": { "version": "1.0.2", "registry": "pypi", "docs": ["selectolax"] },
+    "playwright": {
+      "version": "1.65.1",
+      "registry": "pypi",
+      "docs": ["playwright-python"],
+      "hold": "the browser service runs mcr.microsoft.com/playwright:v<version>-noble: move only to a version that image has"
+    }
+  }
+}
