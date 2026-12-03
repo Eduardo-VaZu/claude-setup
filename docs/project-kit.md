@@ -7,24 +7,25 @@
 ## What it does
 
 ```
-/project <frontend> <backend> [name] [--terraform] [--no-ci] [--bmad] [--versions <file>]
+/project [<frontend>] <backend> [name] [--terraform] [--no-ci] [--no-bmad] [--versions <file>]
 
 /project react python        React + Vite with FastAPI
 /project next nest           Next.js with NestJS
+/project scraper <name>      a backend alone (no frontend)
 ```
 
 It creates `./<name>/`, ready for `make up`, with:
 
-1. `backend/` and `frontend/` (and `infrastructure/` with `--terraform`) in the package structure of each stack.
+1. `backend/`, `frontend/` when there is one, and `infrastructure/` with `--terraform` (it needs a frontend), in the package structure of each stack.
 2. The root files: `docker-compose.yml`, `Makefile`, `.env.example`, `.env`, `.gitignore`, `README.md`, `CLAUDE.md`
    and `.github/workflows/ci.yml`.
-3. The project's own skills in `.claude/skills/` (`backend-structure`, `frontend-structure`, `migrations`, `docker`,
-   `terraform` with `--terraform`), written only for the chosen stacks.
+3. The project's own skills in `.claude/skills/` (`ub-mode`, `backend-structure`, `frontend-structure` with a frontend,
+   `migrations`, `docker`, `terraform` with `--terraform`), written only for the chosen stacks.
 4. The project's Claude config: `.claude/settings.json` (deny `.env`, hooks) and `.claude/hooks/`.
 
-Frontend and backend are Postgres-backed. Aliases come from each `stack.json`, order does not matter, and a missing or
-unknown argument is asked once, all together. The catalog today: backends `fastapi`, `nestjs`; frontends `react-vite`,
-`nextjs`; infrastructure `aws-ecs`.
+Backends are Postgres-backed. The BMad Method is installed in every project (at its latest version) unless `--no-bmad`. Aliases come from each `stack.json`, order does not matter, and a missing or
+unknown argument is asked once, all together. The catalog today: backends `fastapi`, `nestjs` and `scraper` (`fastapi` plus a scraping worker, a browser service and a
+Telegram bot, through `extends` in its `stack.json`); frontends `react-vite`, `nextjs`; infrastructure `aws-ecs`.
 
 ## Why it is built this way
 
@@ -75,8 +76,8 @@ is added to the schema for everyone, never as a special case.
    context7 and say so in the summary.
 3. `render --dry-run`: show the tree, wait for the OK.
 4. `render`: one call (its permission prompt is expected).
-5. `make lock`, `make build`; with `--bmad`, `make bmad`.
-6. Verify in order: `lint`, `typecheck`, `test-unit`, `up`, `GET /health` is 200, `test-int`, `migration-check`, and
+5. `make lock`, `make build`; unless `--no-bmad`, `make bmad`.
+6. Verify in order: `lint`, `typecheck`, `test-unit`, `up` (waits for every service's healthcheck), `GET /health` is 200, `test-int`, `migration-check`, and
    `infra-validate` with `--terraform`. A failure is fixed in the generated project and reported as a kit bug.
 7. `git init` and the first commit (with the lockfiles, no co-author), then `make down`.
 
