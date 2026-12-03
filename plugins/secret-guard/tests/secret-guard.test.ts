@@ -25,6 +25,7 @@ type Opts = {
   folder?: Record<string, string> | null // files in /repo before git init; null: the folder doesn't exist yet
   truncated?: boolean // git's output was cut at 4 MiB
   timedOut?: boolean // git diff failed, but the folder is a repo
+  cwdFails?: boolean // the session's folder cannot be read: a guard that throws
 }
 
 // Stands for the engine beneath the mod: records what ran, answers the dialog, fakes git and gitleaks.
@@ -60,7 +61,10 @@ function engine(on: any, opts: Opts = {}) {
     return { value: undefined }
   })
   on('env.get', (_$: any, e: any) => ({ value: e.name === 'HOME' ? '/Users/me' : '/tmp' }))
-  on('session.cwd', () => ({ value: '/repo' }))
+  on('session.cwd', () => {
+    if (opts.cwdFails) throw new Error('no cwd')
+    return { value: '/repo' }
+  })
   // On Windows the engine hands over `C:\repo\x` for `/repo/x`: compare in one form.
   const unix = (p: string) => p.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')
   const file = (path: string) => (opts.untracked ?? {})[unix(path).replace('/repo/', '')]
@@ -215,6 +219,14 @@ describe('secret-guard', () => {
     const { ran } = engine(on, { answer: 'Allow once' })
     await $.tool.call({ tool: 'Edit', file_path: '/repo/a.ts', old_string: 'x', new_string: `k = '${GH}'` } as any)
     expect(ran.filter(e => e.tool === 'Edit').length).toBe(1)
+  })
+
+  test('a guard that throws refuses the write instead of waving it through', async ($, on) => {
+    const { ran } = engine(on, { cwdFails: true })
+    // A relative path makes the guard ask for the session's folder, which fails here.
+    const r: any = await $.tool.call({ tool: 'Write', file_path: 'a.ts', content: `k = '${GH}'` } as any)
+    expect(r.deny).toMatch(/could not check/)
+    expect(ran).toEqual([])
   })
 
   test('a key written to a git-ignored file goes through without asking', async ($, on) => {

@@ -36,6 +36,11 @@ const stats: Stats = { hidden: new Map(), held: 0, blocked: 0 }
 let gitleaks: string | null | undefined
 let gitleaksCheckedAt = 0
 
+// A guard that throws must not wave the call through unchecked: what it had not judged is refused.
+function failClosed($: unknown, e: unknown, next: any) {
+  return next.called ? next(e) : { deny: 'secret-guard: it could not check this call, so it was blocked. Try again; if it keeps failing, tell the user.' }
+}
+
 export const register: Register = (on, options) => {
   const redactOutput = options.redactOutput !== false
   const useGitleaks = options.useGitleaks !== false
@@ -54,15 +59,15 @@ export const register: Register = (on, options) => {
   on('tool.call', { tool: 'Write' }, async ($, e, next) => {
     const denied = await checkWrite($, e.file_path, e.content, useGitleaks)
     return denied ? { deny: denied } : next(e)
-  })
+  }).catch(failClosed)
   on('tool.call', { tool: 'Edit' }, async ($, e, next) => {
     const denied = await checkWrite($, e.file_path, e.new_string, useGitleaks, e.old_string)
     return denied ? { deny: denied } : next(e)
-  })
+  }).catch(failClosed)
   on('tool.call', { tool: 'NotebookEdit' }, async ($, e, next) => {
     const denied = await checkWrite($, e.notebook_path, e.new_source ?? '', useGitleaks)
     return denied ? { deny: denied } : next(e)
-  })
+  }).catch(failClosed)
 
   // 3. Git, before it runs.
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
@@ -109,7 +114,7 @@ export const register: Register = (on, options) => {
       }
     }
     return next(e)
-  })
+  }).catch(failClosed)
 
   // 1. Tool output, after the tool ran.
   on('tool.call', async ($, e, next) => {
@@ -120,24 +125,29 @@ export const register: Register = (on, options) => {
     // text may not be a substring of the record. The record is what gets rewritten.
     // Write and Edit records hold the whole file (originalFile, the patch) that Claude never
     // reads: there only the text Claude reads is scanned.
-    const leaves: string[] = []
-    if (!WRITES.has(e.tool)) mapStrings(r.result, s => (leaves.push(s), s))
-    const context = r.context ?? []
-    const found = await scanAll($, [...leaves, ...context], useGitleaks)
-    // What the model reads but the record doesn't spell the same way (a mapper that adds or
-    // reshapes text): withheld whole, redacted. A kind already found in the record is covered.
-    const kinds = new Set(found.map(f => f.kind))
-    const left = unique(builtin(r.text)).filter(f => !kinds.has(f.kind) && !leaves.some(l => l.includes(f.secret)))
-    if (found.length === 0 && left.length === 0) return r
-    const all = [...found, ...left]
-    for (const f of all) stats.hidden.set(f.kind, (stats.hidden.get(f.kind) ?? 0) + 1)
-    $.ui.toast(`secret-guard: hid ${describe(all)} from Claude (${e.tool} output)`)
-    // Context entries other hooks attached can't be rewritten or dropped, only withheld with the
-    // result: so a secret there, an error, or one only the mapped text shows withholds it all.
-    const inContext = context.some(c => all.some(f => c.includes(f.secret)))
-    if (r.isError || left.length > 0 || inContext) return { deny: redact([r.text, ...context].join('\n'), all) }
-    return { result: mapStrings(r.result, s => redact(s, found)), context: r.context } as typeof r
-  })
+    try {
+      const leaves: string[] = []
+      if (!WRITES.has(e.tool)) mapStrings(r.result, s => (leaves.push(s), s))
+      const context = r.context ?? []
+      const found = await scanAll($, [...leaves, ...context], useGitleaks)
+      // What the model reads but the record doesn't spell the same way (a mapper that adds or
+      // reshapes text): withheld whole, redacted. A kind already found in the record is covered.
+      const kinds = new Set(found.map(f => f.kind))
+      const left = unique(builtin(r.text)).filter(f => !kinds.has(f.kind) && !leaves.some(l => l.includes(f.secret)))
+      if (found.length === 0 && left.length === 0) return r
+      const all = [...found, ...left]
+      for (const f of all) stats.hidden.set(f.kind, (stats.hidden.get(f.kind) ?? 0) + 1)
+      $.ui.toast(`secret-guard: hid ${describe(all)} from Claude (${e.tool} output)`)
+      // Context entries other hooks attached can't be rewritten or dropped, only withheld with the
+      // result: so a secret there, an error, or one only the mapped text shows withholds it all.
+      const inContext = context.some(c => all.some(f => c.includes(f.secret)))
+      if (r.isError || left.length > 0 || inContext) return { deny: redact([r.text, ...context].join('\n'), all) }
+      return { result: mapStrings(r.result, s => redact(s, found)), context: r.context } as typeof r
+    } catch {
+      // A scan that fails must not let a secret through: the output is withheld whole.
+      return { deny: 'secret-guard: it could not scan this output, so it was withheld. Try again.' }
+    }
+  }).catch(($, e, next) => next(e))
 }
 
 // Built-in rules, plus gitleaks when installed; one finding per distinct secret.

@@ -21,5 +21,5 @@ One-time bootstrap of Claude Code's global config (`~/.claude`) for Windows, mac
   (it keeps `claude-setup-state.json`). Pieces older than that state go in `retired.json`.
 - Run `node scripts/test-config.js` and `node config/skills/project/scripts/render.test.mjs` before committing.
   `make test` also runs the mods' tests and needs the `claude` CLI.
-- Docs and comments in English. No secrets in the repo. Do not edit `plugins/secret-guard/hooks/` (vendored, see `VENDORED.md`).
+- Docs and comments in English. No secrets in the repo. `plugins/secret-guard/` is vendored: change it only as `VENDORED.md` lists, and update that list.
 - On Windows, write `.ps1` messages in ASCII (PowerShell 5.1 misreads UTF-8 without a BOM) and run commands through Bash.

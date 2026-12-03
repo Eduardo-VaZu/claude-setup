@@ -69,19 +69,19 @@ export const register: Register = on => {
     const ran = await next(e)
     if (ok(ran)) await touch($, e.file_path, 'read')
     return ran
-  })
+  }).catch(($, e, next) => next(e)) // an observer: its failure never blocks the tool
 
   on('tool.call', { tool: 'Edit' }, async ($, e, next) => {
     const ran = await next(e)
     if (ok(ran)) await touch($, e.file_path, 'edit')
     return ran
-  })
+  }).catch(($, e, next) => next(e)) // an observer: its failure never blocks the tool
 
   on('tool.call', { tool: 'NotebookEdit' }, async ($, e, next) => {
     const ran = await next(e)
     if (ok(ran)) await touch($, e.notebook_path, 'edit')
     return ran
-  })
+  }).catch(($, e, next) => next(e)) // an observer: its failure never blocks the tool
 
   on('tool.call', { tool: 'Write' }, async ($, e, next) => {
     let existed = true
@@ -93,7 +93,7 @@ export const register: Register = on => {
     const ran = await next(e)
     if (ok(ran)) await touch($, e.file_path, existed ? 'edit' : 'create')
     return ran
-  })
+  }).catch(($, e, next) => next(e)) // an observer: its failure never blocks the tool
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text } = $.ui.resolve(e)
