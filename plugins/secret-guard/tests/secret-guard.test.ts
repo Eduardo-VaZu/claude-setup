@@ -61,10 +61,12 @@ function engine(on: any, opts: Opts = {}) {
   })
   on('env.get', (_$: any, e: any) => ({ value: e.name === 'HOME' ? '/Users/me' : '/tmp' }))
   on('session.cwd', () => ({ value: '/repo' }))
-  const file = (path: string) => (opts.untracked ?? {})[path.replace('/repo/', '')]
+  // On Windows the engine hands over `C:\repo\x` for `/repo/x`: compare in one form.
+  const unix = (p: string) => p.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '')
+  const file = (path: string) => (opts.untracked ?? {})[unix(path).replace('/repo/', '')]
   on('fs.stat', (_$: any, e: any) => ({ value: { kind: 'file', size: (file(e.path) ?? '').length, mtimeMs: 0, isLink: false, realPath: e.path } }))
-  on('fs.read', (_$: any, e: any) => ({ value: file(e.path) ?? (opts.folder ?? {})[e.path.replace('/repo/', '')] ?? opts.existing ?? '' }))
-  on('fs.exists', (_$: any, e: any) => ({ value: !(opts.folder === null && e.path === '/repo') }))
+  on('fs.read', (_$: any, e: any) => ({ value: file(e.path) ?? (opts.folder ?? {})[unix(e.path).replace('/repo/', '')] ?? opts.existing ?? '' }))
+  on('fs.exists', (_$: any, e: any) => ({ value: !(opts.folder === null && unix(e.path) === '/repo') }))
   on('fs.list', () => ({ value: Object.entries(opts.folder ?? {}).map(([name, t]) => ({ name, kind: 'file', size: t.length })) }))
   on('process.run', (_$: any, e: any) => {
     const argv = [...e.argv] as string[]
