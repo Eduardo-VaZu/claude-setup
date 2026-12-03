@@ -24,7 +24,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 
 | Piece | Purpose |
 |---|---|
-| Global permissions | Allows read-only commands (`git status`, `git diff`, `ls`…) and blocks reading `.env`, keys and `~/.ssh`, plus `git push --force` and `git reset --hard` |
+| Global permissions | Allows read-only commands (`git status`, `git diff`, `ls`…) and blocks reading `.env`, keys and `~/.ssh`, plus forced pushes (`--force`, `-f` or `+ref`, wherever they sit in the command; `--force-with-lease` is allowed) and `git reset --hard` |
 | `blast-radius` mod (0.4.0, no network) | Guard from [cskwork/claude-code-mods](https://github.com/cskwork/claude-code-mods): before a risky Bash command (`rm -r`, `git clean`, `git checkout -- .`, `git branch -D`, `git stash drop`, `kubectl delete`, SQL wipes, migrations) it shows a dry run of what it would touch and asks **Proceed** or **Cancel**. Deletes inside `/tmp` or `.scratch`/`tmp`/`.tmp` folders run unasked. The `deny` rules above still block `git push --force` and `git reset --hard` first |
 | `secret-guard` mod | Vendored from [hamzafer/claude-code-mods](https://github.com/hamzafer/claude-code-mods) (MIT) into `plugins/`: replaces API keys in tool output with a label before Claude reads them, and asks before a write, `git commit` or `git push` adds one. Uses `gitleaks` too when installed; nothing leaves the machine |
 

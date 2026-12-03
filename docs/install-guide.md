@@ -120,7 +120,7 @@ Close and reopen Claude (the app or the CLI) so the hooks load.
 
 | Piece | File | Details |
 |---|---|---|
-| Permissions | `config/settings.json` → `permissions` | `allow`: read-only commands (`git status/diff/log/show`, `git branch --list/-a/--show-current`, `ls`, `pwd`, `rtk gain`…). `deny`: reading `.env`, `*.pem`, `*.key`, `~/.ssh`, `~/.aws`, `~/.gnupg`, plus `git push --force`, `git reset --hard` and `rm -rf /` or `~` |
+| Permissions | `config/settings.json` → `permissions` | `allow`: read-only commands (`git status/diff/log/show`, `git branch --list/-a/--show-current`, `ls`, `pwd`, `rtk gain`…). `deny`: reading `.env`, `*.pem`, `*.key`, `~/.ssh`, `~/.aws`, `~/.gnupg`, plus forced pushes (`--force`, `-f` or `+ref`, wherever they sit in the command; `--force-with-lease` is allowed), `git reset --hard` and `rm -rf /` or `~` |
 | Status line | `config/hooks/statusline.js` + `statusline.config.json` | Configurable, see below |
 | Notifications | `config/hooks/notify.js` | Two alerts, each with its own sound (details below) |
 | Backup before compacting | `config/hooks/backup-transcript.js` | `PreCompact` hook (details below) |

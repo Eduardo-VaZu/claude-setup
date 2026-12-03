@@ -98,7 +98,11 @@ NODE_ALIAS=''
 if has fnm; then
   NODE_ALIAS="$(fnm_dir)/aliases/default/bin"
   if [[ -x "$NODE_ALIAS/node" ]]; then
-    note 'fnm default Node already set'; SUMMARY+=('Node (fnm default) : already set')
+    cur="$("$NODE_ALIAS/node" --version 2>/dev/null || true)"
+    lts="$(fnm ls-remote --lts --latest 2>/dev/null | awk '{print $1; exit}' || true)"
+    note 'fnm default Node already set'; SUMMARY+=("Node (fnm default) : already set ${cur:+($cur)}")
+    # Only a hint: a new major version of Node is yours to choose.
+    [[ -n "$lts" && -n "$cur" && "$lts" != "$cur" ]] && SUMMARY+=("Node : a newer LTS exists ($lts). To use it: fnm install $lts && fnm default $lts")
   else
     lts="$(fnm ls-remote --lts --latest | awk '{print $1; exit}')"
     if [[ $DRY == 1 ]]; then note "would run: fnm install $lts; fnm default $lts"; SUMMARY+=("Node $lts : would install")

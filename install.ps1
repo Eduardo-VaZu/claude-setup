@@ -92,7 +92,11 @@ Ensure-Tool 'fnm (Node version manager)' 'fnm' { winget install --id Schniz.fnm 
 if (Has 'fnm') {
     $script:NodeAlias = Join-Path (Get-FnmDir) 'aliases\default'
     if (Test-Path (Join-Path $script:NodeAlias 'node.exe')) {
-        Note 'fnm default Node already set'; $Summary.Add('Node (fnm default) : already set')
+        $cur = (& (Join-Path $script:NodeAlias 'node.exe') --version 2>$null)
+        $lts = ((fnm ls-remote --lts --latest 2>$null) -split '\s+')[0]
+        Note 'fnm default Node already set'; $Summary.Add("Node (fnm default) : already set ($cur)")
+        # Only a hint: a new major version of Node is yours to choose.
+        if ($cur -and $lts -and $lts -ne $cur) { $Summary.Add("Node : a newer LTS exists ($lts). To use it: fnm install $lts; fnm default $lts") }
     } else {
         $lts = ((fnm ls-remote --lts --latest) -split '\s+')[0]
         if ($DryRun) { Note "would run: fnm install $lts; fnm default $lts"; $Summary.Add("Node $lts : would install") }

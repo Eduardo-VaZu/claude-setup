@@ -40,7 +40,14 @@
       "Bash(rm -rf ~:*)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
-      "Bash(git reset --hard:*)"
+      "Bash(git push * --force)",
+      "Bash(git push * --force *)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push * +*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git reset * --hard)",
+      "Bash(git reset * --hard *)"
     ]
   },
   "statusLine": {
