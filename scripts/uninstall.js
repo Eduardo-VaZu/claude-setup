@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const lib = require('./lib');
+const { read, isObj, BLOCK_START, BLOCK_END } = lib;
 
 const DRY = process.argv.includes('--dry-run');
 const YES = process.argv.includes('--yes');
@@ -23,14 +24,10 @@ const SRC = path.join(REPO, 'config');
 const DEST = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const CLAUDE = process.env.CLAUDE || 'claude';
 const RTK = process.env.RTK || 'rtk';
-const BLOCK_START = '<!-- claude-setup:start -->';
-const BLOCK_END = '<!-- claude-setup:end -->';
 // Files claude-setup shipped before and no longer copies, so config/ cannot list them.
 const RETIRED_FILES = JSON.parse(fs.readFileSync(path.join(REPO, 'retired.json'), 'utf8')).files;
 
-const log = (msg) => console.log((DRY ? '[dry-run] ' : '') + msg);
-const read = (p) => fs.readFileSync(p, 'utf8').replace(/^﻿/, '');
-const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+const log = lib.logger(DRY);
 const claudeDir = DEST.split(path.sep).join('/');
 
 const sh = (cmd, args, { quiet } = {}) => lib.sh(cmd, args, quiet);

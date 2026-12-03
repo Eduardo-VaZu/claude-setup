@@ -1,4 +1,4 @@
-// Helpers shared by apply-config.js, retire.js and uninstall.js.
+// Helpers shared by apply-config.js, apply-mcp.js, retire.js and uninstall.js.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -40,4 +40,13 @@ function sh(cmd, args, quiet) {
   }
 }
 
-module.exports = { backup, sh, KEEP_BACKUPS };
+// File text without a leading BOM.
+const read = (p) => fs.readFileSync(p, 'utf8').replace(/^﻿/, '');
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+// A logger that tags its lines in a dry run.
+const logger = (dry) => (msg) => console.log((dry ? '[dry-run] ' : '') + msg);
+// The CLAUDE.md block claude-setup owns.
+const BLOCK_START = '<!-- claude-setup:start -->';
+const BLOCK_END = '<!-- claude-setup:end -->';
+
+module.exports = { backup, sh, read, isObj, logger, BLOCK_START, BLOCK_END, KEEP_BACKUPS };

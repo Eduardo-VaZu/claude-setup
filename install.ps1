@@ -20,7 +20,6 @@ if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProces
     }
 }
 $Repo = $PSScriptRoot
-$ClaudeDir = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
 $Summary = New-Object System.Collections.Generic.List[string]
 
 function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
@@ -81,11 +80,6 @@ function Ensure-Tool($name, $cmd, [scriptblock]$install) {
     else { $Summary.Add("$name : FAILED (open a new terminal and run again)") }
 }
 
-function Read-JsonFile($path) {
-    if (-not (Test-Path $path)) { return $null }
-    try { return Get-Content $path -Raw -Encoding UTF8 | ConvertFrom-Json } catch { return $null }
-}
-
 Refresh-Path
 
 # 1. Tools ------------------------------------------------------------------
@@ -129,39 +123,16 @@ if ((Has 'rtk') -or $DryRun) {
 } else { Write-Warning 'rtk not available, hook skipped' }
 
 # 3. Plugins ----------------------------------------------------------------
-Step 'Plugins'
-$known = Read-JsonFile (Join-Path $ClaudeDir 'plugins\known_marketplaces.json')
-$installed = Read-JsonFile (Join-Path $ClaudeDir 'plugins\installed_plugins.json')
-$knownText = if ($known) { $known | ConvertTo-Json -Depth 10 -Compress } else { '' }
-$installedText = if ($installed) { $installed | ConvertTo-Json -Depth 10 -Compress } else { '' }
-
-if (-not (Has 'claude') -and -not $DryRun) {
-    Write-Warning 'claude CLI not available, plugins skipped. Open a new terminal and run again.'
+Step 'Plugins (plugins.txt)'
+if ((Has 'node') -and ((Has 'claude') -or $DryRun)) {
+    $nodeArgs = @((Join-Path $Repo 'scripts\apply-plugins.js'))
+    if ($DryRun) { $nodeArgs += '--dry-run' }
+    & node @nodeArgs
+    if ($LASTEXITCODE -eq 0) { $Summary.Add('Plugins : ' + $(if ($DryRun) { 'would apply' } else { 'applied' })) }
+    else { $Summary.Add('Plugins : check the messages above') }
 } else {
-    $addedMarkets = @{}
-    foreach ($line in Get-Content (Join-Path $Repo 'plugins.txt')) {
-        $line = $line.Trim()
-        if (-not $line -or $line.StartsWith('#')) { continue }
-        $parts = $line -split '\s+'
-        $source = $parts[0]; $plugin = $parts[1]
-        # "./" = this repo's own marketplace (plugins/ folder), by absolute path
-        if ($source.StartsWith('./') -or $source.StartsWith('.\')) { $source = [IO.Path]::GetFullPath((Join-Path $Repo $source)) }
-        $market = $plugin.Split('@')[1]
-
-        if ($addedMarkets.ContainsKey($market)) { }
-        elseif ($knownText -match [regex]::Escape("`"$market`"")) {
-            # Refresh it so plugins added to it since the last install are found.
-            [void](Invoke-Native "claude plugin marketplace update $market" { claude plugin marketplace update $market })
-        }
-        else { [void](Invoke-Native "claude plugin marketplace add $source" { claude plugin marketplace add $source }) }
-        $addedMarkets[$market] = $true
-
-        if ($installedText -match [regex]::Escape("`"$plugin`"")) {
-            Note "$plugin already installed"; $Summary.Add("$plugin : already installed")
-        } elseif (Invoke-Native "claude plugin install $plugin" { claude plugin install $plugin }) {
-            $Summary.Add("$plugin : " + $(if ($DryRun) { 'would install' } else { 'installed' }))
-        } else { $Summary.Add("$plugin : FAILED") }
-    }
+    Write-Warning 'node or claude not available, plugins skipped. Open a new terminal and run again.'
+    $Summary.Add('Plugins : skipped')
 }
 
 # 4. Config files -----------------------------------------------------------

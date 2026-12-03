@@ -99,6 +99,12 @@ try {
     assert.ok(s.url ? args.at(-1) === s.url : args.includes('--') && args.at(-1) === s.args.at(-1), `${name}: url or command passed`);
   }
 
+  // 1d3. plugins.txt: comments skipped, "./" turned into this repo's absolute path, market read from the id.
+  const plugins = require('./apply-plugins').entries('# c\n\nown/repo   a@m1\n./   b@m2 # note\n');
+  assert.deepStrictEqual(plugins.map((p) => p.market), ['m1', 'm2'], 'marketplace from the plugin id');
+  assert.strictEqual(plugins[1].source, REPO, '"./" is this repo, absolute');
+  assert.ok(require('./apply-plugins').entries().length > 0, 'the real plugins.txt parses');
+
   // 1e. notify.js stays silent in the desktop app: it exits before even stamping the turn.
   const tmp = fs.mkdtempSync(path.join(dir, 'tmp-'));
   const stamp = path.join(tmp, 'claude-notify-n1.txt');

@@ -55,16 +55,16 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 
 | Piece | Purpose |
 |---|---|
-| `/project <frontend> <backend> [name] [--terraform] [--no-ci] [--no-bmad]` | Creates a full project (backend, frontend, Docker, migrations, CI, optional Terraform for AWS, the BMad Method at its latest version unless `--no-bmad`) with its own skills and hooks, written only for the chosen stacks. Stacks live in `config/skills/project/stacks/`; the design is in [docs/project-kit-plan.md](docs/project-kit-plan.md) |
+| `/project <frontend> <backend> [name] [--terraform] [--no-ci] [--no-bmad]` | Creates a full project (backend, frontend, Docker, migrations, CI, optional Terraform for AWS, the BMad Method at its latest version unless `--no-bmad`) with its own skills and hooks, written only for the chosen stacks. Stacks live in `config/skills/project/stacks/`; the design is in [docs/project-kit.md](docs/project-kit-plan.md) |
 
 ### Maintenance
 
 | Piece | Purpose |
 |---|---|
-| `make install` / `make dry-run` | Installs or updates everything, then runs `scripts/retire.js` |
+| `make install` / `make dry-run` | Installs or updates everything. The installers are thin: tools and shell setup, then `scripts/apply-plugins.js` (plugins), `apply-config.js`, `apply-mcp.js` and `retire.js`, the same Node code on every system |
 | `retired.json` + `scripts/retire.js` | Remove the retired plugins, marketplaces, files and env keys from any machine that still has them |
 | `make uninstall` / `make uninstall-dry` | Leave a clean Claude (see [Uninstall](#uninstall)). Asks you to type `yes`, keeps your own settings, and also deletes caveman's and ponytail's state |
-| `scripts/lib.js` | Shared helpers: backups that keep the last 5 copies of each file, and a runner for `claude`/`rtk` that also finds npm's `.cmd` shims on Windows |
+| `scripts/lib.js` | Shared helpers: backups that keep the last 5 copies of each file, file reading, the dry-run logger, the `CLAUDE.md` block markers, and a runner for `claude`/`rtk` that also finds npm's `.cmd` shims on Windows |
 | `make test` / `make validate` | Self-checks for config apply, uninstall, retire, backup pruning, `notify.js` and the `/project` kit (every stack combination, no Docker), plus the mods' own tests |
 
 Retired on 2026-11-20 because they duplicated the desktop app or cost tokens on every prompt: `task-board`, `next-steps`, `progress-bar`, `replay-theater`, `topic-guard`, `session-cleanup` (with `session-info`) the `session-context` hook, and the `cc-mods` and `marco-mods` marketplaces. `make install` removes them from machines that still have them (listed in `retired.json`).
@@ -155,6 +155,7 @@ It can be run repeatedly: it skips what is already installed and only applies ch
 - **`hooks/`, `output-styles/`, `skills/`, `agents/`, `commands/`**: copied file by file to `~/.claude`. `skills/project/` is mirrored whole: a file removed from the repo is removed there too.
 - **`{{NODE}}`** in `settings.json` is replaced with the absolute path of fnm's default Node, so the hooks don't depend on PATH.
 - **`{{CLAUDE_DIR}}`** in `settings.json` is replaced with each machine's absolute `~/.claude` path, so the status line and hook commands work the same on every system.
+- **Plugins**: each line of `plugins.txt` adds its marketplace (or refreshes it if known) and installs the plugin if it is not installed yet. A `./` source is this repo's own marketplace (`plugins/`).
 - **MCP servers**: each one in `mcp-servers.json` is removed and added again at user scope (`claude mcp add --scope user`), so a changed version or flag is picked up. Repo values win over a server you added with the same name.
 - **Retired pieces**: whatever `retired.json` lists is uninstalled or deleted (plugins, marketplaces, copied files, env keys).
 - To change permissions or the notification delay, edit `config/settings.json` before running.
@@ -170,22 +171,7 @@ node scripts/apply-config.js --dry-run
 - Ponytail: leave its `webhookUrl` empty, so nothing leaves your machine.
 - MCP servers: npm ones are pinned to a reviewed version (a bare `@latest` pulls whatever is published next). Chrome DevTools MCP lets Claude read and change everything in the Chrome it opens, so `--isolated` gives it a fresh profile with none of your sign-ins.
 - **Don't put secrets** (API keys, tokens) in this repo, and keep it **private**.
-
-## Reviewed versions (2026-11-18; mods 2026-11-20)
-
-| Repo | Version | Commit |
-|---|---|---|
-| rtk-ai/rtk | 0.49.0 | `3ab08be` |
-| DietrichGebert/ponytail | 5.3.3 | `96608e0` |
-| JuliusBrussee/caveman | 4.1.0 | `a192894` |
-| matcra587/claude-themes | — | `8c3b74f` |
-| cskwork/claude-code-mods (blast-radius) | 0.4.0 | `fc068c2` |
-| dougcunha/claude-mods (visual-review) | 0.3.0 | `78689f0` |
-| hamzafer/claude-code-mods (secret-guard, vendored) | 0.1.3 | pinned in this repo since `6761847` |
-| ChromeDevTools/chrome-devtools-mcp | 1.13.0 (npm) | pinned in `mcp-servers.json` |
-| upstash/context7 | remote server | `https://mcp.context7.com/mcp` |
-
-Plugins update themselves from their repos. Review the changes before moving to major versions. Vendored mods (in `plugins/`) change only when this repo does.
+- Reviewed versions, commits and what each piece touches on the network: [Security review](docs/install-guide.md#security-review-2026-11-18-mods-2026-11-20).
 
 ## Uninstall
 

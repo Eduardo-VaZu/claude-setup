@@ -12,7 +12,7 @@ const DRY = process.argv.includes('--dry-run');
 const CLAUDE = process.env.CLAUDE || 'claude';
 const LIST = path.join(path.resolve(__dirname, '..'), 'mcp-servers.json');
 
-const log = (msg) => console.log((DRY ? '[dry-run] ' : '') + msg);
+const log = lib.logger(DRY);
 
 // Server names from mcp-servers.json, "_comment" and other "_" keys left out.
 function servers() {

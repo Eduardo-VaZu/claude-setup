@@ -8,7 +8,6 @@ set -euo pipefail
 DRY=0
 [[ "${1:-}" == "--dry-run" ]] && DRY=1
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 SUMMARY=()
 
 step() { printf '\n\033[36m==> %s\033[0m\n' "$1"; }
@@ -136,36 +135,14 @@ else
 fi
 
 # 3. Plugins ----------------------------------------------------------------
-step 'Plugins'
-KNOWN="$CLAUDE_DIR/plugins/known_marketplaces.json"
-INSTALLED="$CLAUDE_DIR/plugins/installed_plugins.json"
-in_file() { [[ -f "$2" ]] && grep -qF "\"$1\"" "$2"; }
-
-if ! has claude && [[ $DRY == 0 ]]; then
-  echo '  WARNING: claude CLI not available, plugins skipped. Open a new terminal and run again.' >&2
+step 'Plugins (plugins.txt)'
+if has node && { has claude || [[ $DRY == 1 ]]; }; then
+  args=("$REPO/scripts/apply-plugins.js"); [[ $DRY == 1 ]] && args+=(--dry-run)
+  if node "${args[@]}"; then SUMMARY+=("Plugins : $([[ $DRY == 1 ]] && echo 'would apply' || echo applied)")
+  else SUMMARY+=('Plugins : check the messages above'); fi
 else
-  ADDED=' '
-  while read -r source plugin _; do
-    [[ -z "${source:-}" || "$source" == \#* ]] && continue
-    plugin="${plugin%$'\r'}"
-    # "./" = this repo's own marketplace (plugins/ folder), by absolute path
-    [[ "$source" == ./* ]] && source="$REPO/${source#./}"
-    market="${plugin#*@}"
-    if [[ "$ADDED" == *" $market "* ]]; then :
-    elif in_file "$market" "$KNOWN"; then
-      # Refresh it so plugins added to it since the last install are found.
-      run "claude plugin marketplace update $market" claude plugin marketplace update "$market" || true
-    else run "claude plugin marketplace add $source" claude plugin marketplace add "$source" || true; fi
-    ADDED+="$market "
-
-    if in_file "$plugin" "$INSTALLED"; then
-      note "$plugin already installed"; SUMMARY+=("$plugin : already installed")
-    elif run "claude plugin install $plugin" claude plugin install "$plugin"; then
-      if [[ $DRY == 1 ]]; then SUMMARY+=("$plugin : would install"); else SUMMARY+=("$plugin : installed"); fi
-    else
-      SUMMARY+=("$plugin : FAILED")
-    fi
-  done < "$REPO/plugins.txt"
+  echo '  WARNING: node or claude not available, plugins skipped. Open a new terminal and run again.' >&2
+  SUMMARY+=('Plugins : skipped')
 fi
 
 # 4. Config files -----------------------------------------------------------

@@ -9,14 +9,14 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const lib = require('./lib');
+const { read } = lib;
 
 const DRY = process.argv.includes('--dry-run');
 const REPO = path.resolve(__dirname, '..');
 const DEST = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const CLAUDE = process.env.CLAUDE || 'claude';
-const read = (p) => fs.readFileSync(p, 'utf8').replace(/^﻿/, '');
 const RETIRED = JSON.parse(read(path.join(REPO, 'retired.json')));
-const log = (msg) => console.log((DRY ? '[dry-run] ' : '') + msg);
+const log = lib.logger(DRY);
 
 const sh = (args, quiet) => lib.sh(CLAUDE, args, quiet);
 

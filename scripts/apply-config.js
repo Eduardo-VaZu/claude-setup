@@ -11,16 +11,14 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const lib = require('./lib');
+const { read, isObj, BLOCK_START, BLOCK_END } = lib;
 
 const DRY = process.argv.includes('--dry-run');
 const REPO = path.resolve(__dirname, '..');
 const SRC = path.join(REPO, 'config');
 const DEST = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
-const BLOCK_START = '<!-- claude-setup:start -->';
-const BLOCK_END = '<!-- claude-setup:end -->';
 
-const log = (msg) => console.log((DRY ? '[dry-run] ' : '') + msg);
-const read = (p) => fs.readFileSync(p, 'utf8').replace(/^﻿/, '');
+const log = lib.logger(DRY);
 
 function write(p, content) {
   if (DRY) return;
@@ -30,7 +28,6 @@ function write(p, content) {
 
 const backup = (p) => lib.backup(p, DRY);
 
-const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
 function merge(base, extra) {
   if (Array.isArray(base) && Array.isArray(extra)) {

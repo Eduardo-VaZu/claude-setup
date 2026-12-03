@@ -2,19 +2,7 @@
 
 Everything needed to set up the Claude Code environment with RTK, Ponytail, Caveman and the mods in `plugins.txt` on **Windows**, **macOS** or **Linux**. There is one configuration for every system. The installers (`install.ps1` / `install.sh`) do these steps automatically; this guide explains what is needed and how to do it by hand.
 
-## Overview by category
-
-| Category | Pieces | Details |
-|---|---|---|
-| Base | fnm + Node.js LTS, Claude Code CLI, RTK, installers (`install.*`, `bootstrap.*`, `Makefile`) | [Requirements](#requirements), [Node versions with fnm](#node-versions-with-fnm) |
-| Token savings and answer style | Ponytail (less code), Caveman (shorter answers), `config/CLAUDE.md` (Spanish, brief, Bash so RTK filters) | [What each piece does](#what-each-piece-does) |
-| MCP servers | Context7 (library docs), Chrome DevTools MCP (browser debugging), from `mcp-servers.json` | [MCP servers](#5-mcp-servers) |
-| Security | `allow`/`deny` permissions, `blast-radius`, `secret-guard` | [Included global configuration](#included-global-configuration), [Security mods](#security-mods) |
-| Look | `catppuccin-desktop` (app), `catppuccin@claude-themes` (terminal), status line | [Catppuccin theme](#catppuccin-theme), [Customizing the status line](#customizing-the-status-line) |
-| Panes and UI | `session-files`, `visual-review` | [Files pane](#files-pane-pluginssession-files), [Visual review](#visual-review) |
-| Session hooks | `notify.js` (terminal CLI only), `backup-transcript.js`, `session-log.js` | [Notifications](#notifications), [Backup before compacting](#backup-before-compacting), [Session log](#session-log) |
-
-Retired on 2026-11-20 because they duplicated the desktop app or cost tokens on every prompt: `task-board`, `next-steps`, `progress-bar`, `replay-theater`, `topic-guard`, `session-cleanup` (with `session-info`) and the `session-context` hook. They are listed in `retired.json`, and `make install` removes them from a machine that still has them (plugins, their marketplaces, `hooks/session-context.js` and the `SESSION_CONTEXT` env key).
+What each piece is (tables by category), the retired pieces and how the config is applied: see the [README](../README.md). This guide has the requirements, the manual steps and the details of each piece.
 
 ## Requirements
 
@@ -32,24 +20,7 @@ After installing Node and the CLI, open a new terminal so `PATH` is refreshed.
 
 ## Automatic installation
 
-**1. Install `make`** with `bootstrap` (it installs `make` and nothing else):
-```powershell
-# Windows
-powershell -ExecutionPolicy Bypass -File bootstrap.ps1
-```
-```bash
-# macOS and Linux
-./bootstrap.sh
-```
-
-**2. Use `make` for everything**, the same on all three systems:
-```bash
-make dry-run
-make install
-```
-`make` with no arguments lists every command (`config`, `validate`, `test`, `notify-test`, `update`, `uninstall`, `uninstall-dry`).
-
-Without `make`, the installers can also be run directly: `.\install.ps1 [-DryRun]` on Windows, `./install.sh [--dry-run]` on macOS and Linux.
+`bootstrap`, then `make dry-run` and `make install`: see [Usage](../README.md#usage) in the README. The installers (`install.ps1` / `install.sh`) do the steps below for you; this guide explains what each one is and how to do it by hand.
 
 ## Node versions with fnm
 
@@ -107,7 +78,7 @@ claude plugin install caveman@caveman
 ```
 
 ### 4. The other plugins
-Each line of `plugins.txt` is `<marketplace> <plugin@marketplace>`. Add each marketplace once, then install the plugin. From the repo folder:
+Each line of `plugins.txt` is `<marketplace> <plugin@marketplace>`. `node scripts/apply-plugins.js` does all of it (add `--dry-run` to preview). By hand, add each marketplace once, then install the plugin, from the repo folder:
 ```bash
 claude plugin marketplace add matcra587/claude-themes
 claude plugin install catppuccin@claude-themes
@@ -149,7 +120,7 @@ Close and reopen Claude (the app or the CLI) so the hooks load.
 
 | Piece | File | Details |
 |---|---|---|
-| Permissions | `config/settings.json` → `permissions` | `allow`: read-only commands (`git status/diff/log/show/branch`, `ls`, `pwd`, `rtk gain`…). `deny`: reading `.env`, `*.pem`, `*.key`, `~/.ssh`, `~/.aws`, `~/.gnupg`, plus `git push --force`, `git reset --hard` and `rm -rf /` or `~` |
+| Permissions | `config/settings.json` → `permissions` | `allow`: read-only commands (`git status/diff/log/show`, `git branch --list/-a/--show-current`, `ls`, `pwd`, `rtk gain`…). `deny`: reading `.env`, `*.pem`, `*.key`, `~/.ssh`, `~/.aws`, `~/.gnupg`, plus `git push --force`, `git reset --hard` and `rm -rf /` or `~` |
 | Status line | `config/hooks/statusline.js` + `statusline.config.json` | Configurable, see below |
 | Notifications | `config/hooks/notify.js` | Two alerts, each with its own sound (details below) |
 | Backup before compacting | `config/hooks/backup-transcript.js` | `PreCompact` hook (details below) |
@@ -285,6 +256,8 @@ Reinstalling overwrites the file in `~/.claude` with the repo's: keep your chang
 | cskwork/claude-code-mods (blast-radius) | 0.4.0 | `fc068c2` | None. Runs only `realpath`, `git rev-parse` and its own dry-run checks, with a 5 s timeout |
 | dougcunha/claude-mods (visual-review) | 0.3.0 | `78689f0` | Local only: an HTTP server bound to `127.0.0.1` on a free port. It refuses other `Host` headers and needs a per-run token. Its one Sonnet subagent goes through Claude Code |
 | hamzafer/claude-code-mods (secret-guard, vendored) | 0.1.3 | pinned in this repo since `6761847` | None. Runs local `git` and `gitleaks` when installed |
+| ChromeDevTools/chrome-devtools-mcp | 1.13.0 (npm) | pinned in `mcp-servers.json` | Drives a Chrome it opens with a throwaway profile (`--isolated`); usage statistics and CrUX are off |
+| upstash/context7 | remote server | `https://mcp.context7.com/mcp` | Remote: the library names and questions Claude sends for docs lookups go to that server |
 
 Plugins update themselves from their repos. Review the changes before moving to major versions. Vendored mods (in `plugins/`) change only when this repo does.
 
@@ -303,10 +276,4 @@ Plugins update themselves from their repos. Review the changes before moving to 
 
 ## Uninstall
 
-```bash
-make uninstall-dry   # see what it would remove
-make uninstall       # clean Claude
-```
-It uninstalls every user-scope plugin and marketplace (yours too, not only the ones in `plugins.txt`), removes the MCP servers `mcp-servers.json` lists, removes RTK's hook, takes our hooks, status line, env keys and permission rules out of `settings.json` (saving a `.bak-<date>` copy), removes the managed block from `CLAUDE.md`, deletes the files `config/` copied, and deletes caveman's and ponytail's state (`.caveman-*`, `.ponytail-active`, `ponytail-modes`, `~/.config/ponytail`). It keeps `backups/`, `logs/`, your sessions, your own settings and lines, and the binaries. It asks you to type `yes` first. Without `make`: `node scripts/uninstall.js [--dry-run] [--yes]`.
-
-To also remove the RTK binary: `winget uninstall rtk-ai.rtk` (Windows) or `brew uninstall rtk` (macOS and Linux with brew).
+`make uninstall-dry` and `make uninstall`: see [Uninstall](../README.md#uninstall) in the README.
