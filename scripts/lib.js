@@ -24,12 +24,16 @@ function backup(p, dry) {
 }
 
 // Runs a CLI and returns its stdout, or null when it fails or is missing.
-// Windows: through the shell, so npm's claude.cmd / rtk.cmd shims are found too.
-// shortcut: args are joined unquoted on Windows, fine for plugin ids and flags only.
+// Windows: through cmd.exe with every word quoted, so npm's claude.cmd / rtk.cmd shims are found too.
+// shortcut: cmd still expands %VAR% inside quotes; fine for plugin ids and flags, upgrade if args ever come from users.
+const winQuote = (a) => (/^[\w@+=:,./\\-]+$/.test(a) ? a : `"${String(a).replace(/"/g, '""')}"`);
 function sh(cmd, args, quiet) {
   const win = process.platform === 'win32';
   try {
-    return execFileSync(win ? `"${cmd}"` : cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], shell: win, windowsHide: true });
+    const line = [cmd, ...args].map(winQuote).join(' ');
+    return execFileSync(win ? process.env.ComSpec || 'cmd.exe' : cmd, win ? ['/d', '/s', '/c', `"${line}"`] : args, {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, windowsVerbatimArguments: win,
+    });
   } catch (e) {
     if (!quiet) console.error(`  ${path.basename(cmd)} ${args.join(' ')} failed: ${(e.stderr || e.message || '').trim().split('\n').pop()}`);
     return null;

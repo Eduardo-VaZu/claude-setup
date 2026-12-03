@@ -69,7 +69,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 
 Retired on 2026-11-20 because they duplicated the desktop app or cost tokens on every prompt: `task-board`, `next-steps`, `progress-bar`, `replay-theater`, `topic-guard`, `session-cleanup` (with `session-info`) the `session-context` hook, and the `cc-mods` and `marco-mods` marketplaces. `make install` removes them from machines that still have them (listed in `retired.json`).
 
-Not tested yet: Windows (`install.ps1`, the `.cmd` shims) and whether the VS Code extension also shows its own notifications.
+Tested on Windows 11 (`install.ps1`, the `.cmd` shims). Not tested yet: macOS, Linux, and whether the VS Code extension also shows its own notifications.
 
 It is a **one-time bootstrap per machine** for Claude Code's global configuration, not for specific projects.
 

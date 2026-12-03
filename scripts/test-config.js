@@ -19,7 +19,9 @@ try {
   // 1. Applying twice with a different Node path keeps one copy of each of our hooks,
   //    and leaves a hook that isn't ours alone.
   const other = { matcher: 'Bash', hooks: [{ type: 'command', command: 'rtk hook claude' }] };
-  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ hooks: { PreToolUse: [other] } }));
+  // A hook of ours the repo no longer ships (SessionStart): it goes, and no empty event stays.
+  const old = { hooks: [{ type: 'command', command: `node "${dir.split(path.sep).join('/')}/hooks/session-context.js"` }] };
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ hooks: { PreToolUse: [other], SessionStart: [old] } }));
   run('scripts/apply-config.js', { CLAUDE_SETUP_NODE: '/opt/node/bin/node' });
   run('scripts/apply-config.js', { CLAUDE_SETUP_NODE: '' });
   const hooks = JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')).hooks;
@@ -28,6 +30,7 @@ try {
     assert.ok(hooks[event][0].hooks[0].command.startsWith('"node"'), `${event}: latest Node path wins`);
   }
   assert.deepStrictEqual(hooks.PreToolUse, [other], 'a hook that is not ours survives');
+  assert.ok(!('SessionStart' in hooks), 'an event left with no hooks is dropped');
 
   // 1a. skills/project/ is mirrored: a file the repo no longer has is deleted on the next apply,
   //     with the folders it leaves empty; the user's own skills stay.

@@ -74,7 +74,9 @@ function applySettings() {
     && group.hooks.some((h) => String((h && h.command) || '').includes(`${claudeDir}/hooks/`));
   if (isObj(current.hooks)) {
     for (const event of Object.keys(current.hooks)) {
-      if (Array.isArray(current.hooks[event])) current.hooks[event] = current.hooks[event].filter((g) => !ours(g));
+      if (!Array.isArray(current.hooks[event])) continue;
+      current.hooks[event] = current.hooks[event].filter((g) => !ours(g));
+      if (current.hooks[event].length === 0) delete current.hooks[event]; // no empty event left behind
     }
   }
   const merged = merge(current, wanted);
