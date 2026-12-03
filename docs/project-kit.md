@@ -23,7 +23,7 @@ It creates `./<name>/`, ready for `make up`, with:
    `migrations`, `docker`, `terraform` with `--terraform`), written only for the chosen stacks.
 4. The project's Claude config: `.claude/settings.json` (deny `.env`, hooks) and `.claude/hooks/`.
 
-Backends are Postgres-backed. The BMad Method is installed in every project (at its latest version) unless `--no-bmad`. Aliases come from each `stack.json`, order does not matter, and a missing or
+Backends are Postgres-backed. The BMad Method is installed in every project (at its latest version) unless `--no-bmad` (how to use it: [bmad.md](bmad.md)). Aliases come from each `stack.json`, order does not matter, and a missing or
 unknown argument is asked once, all together. The catalog today: backends `fastapi`, `nestjs` and `scraper` (`fastapi` plus a scraping worker, a browser service and a
 Telegram bot, through `extends` in its `stack.json`); frontends `react-vite`, `nextjs`; infrastructure `aws-ecs`.
 
