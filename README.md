@@ -17,7 +17,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 
 | Piece | Purpose |
 |---|---|
-| MCP servers from `mcp-servers.json` | [Context7](https://github.com/upstash/context7) (current library docs, remote, no API key; `config/CLAUDE.md` tells Claude to use it) and [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) (console, network and performance traces in Chrome; pinned version, throwaway profile, Google usage stats and CrUX off). Installed at user scope |
+| MCP servers from `mcp-servers.json` | [Context7](https://github.com/upstash/context7) (current library docs, remote, no API key; `config/CLAUDE.md` tells Claude to use it) and [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) (console, network and performance traces in Chrome, which `config/CLAUDE.md` also tells Claude to use; pinned version, throwaway profile, Google usage stats and CrUX off). Installed at user scope |
 | Plugins from `plugins.txt` | By default [Ponytail](https://github.com/DietrichGebert/ponytail) (less code) and [Caveman](https://github.com/JuliusBrussee/caveman) (shorter answers). `config/CLAUDE.md` adds the rules: answer in Spanish, use Bash so RTK filters the output |
 
 ### Security
