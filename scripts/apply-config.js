@@ -20,6 +20,12 @@ const DEST = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')
 
 const log = lib.logger(DRY);
 
+// What an earlier run added (permission rules, env keys, copied files): what the repo no longer has goes.
+const STATE = path.join(DEST, 'claude-setup-state.json');
+const prev = (() => { try { return JSON.parse(read(STATE)); } catch { return {}; } })();
+const state = { ...prev };
+const dropped = (before, now) => (before || []).filter((x) => !(now || []).includes(x));
+
 function write(p, content) {
   if (DRY) return;
   fs.mkdirSync(path.dirname(p), { recursive: true });
@@ -76,6 +82,17 @@ function applySettings() {
       if (current.hooks[event].length === 0) delete current.hooks[event]; // no empty event left behind
     }
   }
+  // Rules and env keys we added before and the repo dropped since: yours stay.
+  const kinds = ['allow', 'deny'];
+  if (isObj(current.permissions)) {
+    for (const kind of kinds) {
+      const gone = dropped((prev.permissions || {})[kind], (wanted.permissions || {})[kind]);
+      if (Array.isArray(current.permissions[kind])) current.permissions[kind] = current.permissions[kind].filter((r) => !gone.includes(r));
+    }
+  }
+  if (isObj(current.env)) for (const k of dropped(prev.env, Object.keys(wanted.env || {}))) delete current.env[k];
+  state.permissions = Object.fromEntries(kinds.map((kind) => [kind, (wanted.permissions || {})[kind] || []]));
+  state.env = Object.keys(wanted.env || {});
   const merged = merge(current, wanted);
   const next = JSON.stringify(merged, null, 2) + '\n';
   if (fs.existsSync(dest) && before === next) {
@@ -110,6 +127,7 @@ function applyClaudeMd() {
   log(`CLAUDE.md: managed block written to ${dest}`);
 }
 
+const copied = new Set(); // files this run owns, as paths under the config dir
 function copyTree(name) {
   const from = path.join(SRC, name);
   if (!fs.existsSync(from)) return;
@@ -120,6 +138,7 @@ function copyTree(name) {
       if (entry.name === '.gitkeep') continue;
       const rel = path.relative(SRC, abs);
       const to = path.join(DEST, rel);
+      if (!MIRRORED.some((m) => rel.split(path.sep).join('/').startsWith(`${m}/`))) copied.add(rel.split(path.sep).join('/'));
       const content = fs.readFileSync(abs);
       if (fs.existsSync(to) && fs.readFileSync(to).equals(content)) continue;
       if (!DRY) {
@@ -162,3 +181,16 @@ applySettings();
 applyClaudeMd();
 for (const dir of ['hooks', 'output-styles', 'skills', 'agents', 'commands']) copyTree(dir);
 for (const rel of MIRRORED) prune(rel);
+
+// A hook, style, agent or command we copied before and the repo no longer has.
+for (const rel of dropped(prev.files, [...copied])) {
+  const abs = path.join(DEST, rel);
+  if (!abs.startsWith(DEST + path.sep) || !fs.existsSync(abs)) continue;
+  if (!DRY) {
+    fs.unlinkSync(abs);
+    if (fs.readdirSync(path.dirname(abs)).length === 0) fs.rmdirSync(path.dirname(abs));
+  }
+  log(`${rel}: removed (no longer in the repo)`);
+}
+state.files = [...copied].sort();
+if (!DRY) write(STATE, `${JSON.stringify(state, null, 2)}\n`);

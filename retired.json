@@ -10,5 +10,6 @@
   ],
   "marketplaces": ["marco-mods", "cc-mods"],
   "files": ["hooks/session-context.js", "commands/project-kit-analysis.md"],
-  "env": ["SESSION_CONTEXT"]
+  "env": ["SESSION_CONTEXT"],
+  "permissions": ["Bash(git branch:*)"]
 }

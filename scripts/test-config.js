@@ -45,6 +45,28 @@ try {
   assert.ok(fs.existsSync(path.join(proj, 'SKILL.md')), 'the repo files stay');
   fs.rmSync(path.join(dir, 'skills', 'mine'), { recursive: true });
 
+  // 1a2. What an earlier run added and the repo dropped goes (rule, env key, copied file); yours stay.
+  const sp0 = path.join(dir, 'settings.json');
+  const stateFile = path.join(dir, 'claude-setup-state.json');
+  const s0 = JSON.parse(fs.readFileSync(sp0, 'utf8'));
+  s0.permissions.allow.push('Bash(old:*)', 'Bash(mine:*)');
+  s0.env.OLD_KEY = '1';
+  fs.writeFileSync(sp0, JSON.stringify(s0));
+  fs.writeFileSync(path.join(dir, 'hooks', 'old-hook.js'), '');
+  const st = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  st.permissions.allow.push('Bash(old:*)');
+  st.env.push('OLD_KEY');
+  st.files.push('hooks/old-hook.js');
+  fs.writeFileSync(stateFile, JSON.stringify(st));
+  run('scripts/apply-config.js');
+  const s1 = JSON.parse(fs.readFileSync(sp0, 'utf8'));
+  assert.ok(!s1.permissions.allow.includes('Bash(old:*)'), 'a rule the repo dropped goes');
+  assert.ok(s1.permissions.allow.includes('Bash(mine:*)'), 'your own rule stays');
+  assert.ok(!('OLD_KEY' in s1.env), 'an env key the repo dropped goes');
+  assert.ok(!fs.existsSync(path.join(dir, 'hooks', 'old-hook.js')), 'a file the repo dropped goes');
+  s1.permissions.allow = s1.permissions.allow.filter((r) => r !== 'Bash(mine:*)');
+  fs.writeFileSync(sp0, JSON.stringify(s1));
+
   // 1b. Uninstalling removes only what we added, and keeps the user's own settings and lines.
   const sp = path.join(dir, 'settings.json');
   const mine = JSON.parse(fs.readFileSync(sp, 'utf8'));
@@ -71,17 +93,20 @@ try {
   assert.strictEqual(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), '# Mine\n', 'the managed block goes, the user lines stay');
   assert.ok(!fs.existsSync(path.join(dir, 'hooks')), 'copied hooks go');
   assert.ok(!fs.existsSync(path.join(dir, 'skills')), 'the skills tree goes whole, nested folders included');
+  assert.ok(!fs.existsSync(stateFile), 'the state file goes');
   assert.ok(!fs.existsSync(path.join(dir, '.caveman-active')) && !fs.existsSync(path.join(dir, 'xdg', 'ponytail')), 'plugin state goes');
   run('scripts/apply-config.js');
 
   // 1c. retire.js removes the retired env key and file, and leaves the rest.
   const cur = JSON.parse(fs.readFileSync(sp, 'utf8'));
   cur.env.SESSION_CONTEXT = '1';
+  cur.permissions.allow.push('Bash(git branch:*)');
   fs.writeFileSync(sp, JSON.stringify(cur));
   fs.writeFileSync(path.join(dir, 'hooks', 'session-context.js'), '');
   run('scripts/retire.js', { CLAUDE: missing });
   assert.ok(!('SESSION_CONTEXT' in JSON.parse(fs.readFileSync(sp, 'utf8')).env), 'retired env key goes');
   assert.ok('MY_VAR' in JSON.parse(fs.readFileSync(sp, 'utf8')).env, 'other env keys stay');
+  assert.ok(!JSON.parse(fs.readFileSync(sp, 'utf8')).permissions.allow.includes('Bash(git branch:*)'), 'a retired permission goes');
   assert.ok(!fs.existsSync(path.join(dir, 'hooks', 'session-context.js')), 'retired file goes');
 
   // 1d. Backups keep only the newest few copies.
@@ -135,6 +160,11 @@ try {
   git('worktree', 'add', '-q', '-b', 'feature-x', path.join(repo, 'wt'));
   const line = run('config/hooks/statusline.js', {}, JSON.stringify({ cwd: path.join(repo, 'wt') }));
   assert.ok(line.includes('feature-x'), `worktree branch shown: ${line}`);
+
+  // 3b. The context segment reads the total Claude Code sends; nothing is shown right after /compact.
+  const ctx = (total) => run('config/hooks/statusline.js', {}, JSON.stringify({ cwd: repo, context_window: { total_input_tokens: total, context_window_size: 200000 } }));
+  assert.ok(ctx(50000).includes('50k/200k') && ctx(50000).includes('25%'), 'context from the payload');
+  assert.ok(!ctx(0).includes('ctx') && !ctx(0).includes('🧠'), 'no context segment when the total is 0');
   console.log('test-config: all checks passed');
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });

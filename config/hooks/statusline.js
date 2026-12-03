@@ -116,7 +116,10 @@ const render = {
     return name && name.toLowerCase() !== 'default' ? S.outputStyle + name : null;
   },
   context() {
-    const used = contextTokens(input.transcript_path);
+    // Claude Code sends the live total (0 before the first reply and after /compact); only an older
+    // version without it makes us read the transcript.
+    const sent = input.context_window && input.context_window.total_input_tokens;
+    const used = typeof sent === 'number' ? sent || null : contextTokens(input.transcript_path);
     if (used === null) return null;
     const modelId = (input.model && input.model.id) || '';
     // Use the window Claude Code reports when it sends one; else 1M for "[1m]"

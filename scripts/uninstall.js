@@ -25,7 +25,8 @@ const DEST = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')
 const CLAUDE = process.env.CLAUDE || 'claude';
 const RTK = process.env.RTK || 'rtk';
 // Files claude-setup shipped before and no longer copies, so config/ cannot list them.
-const RETIRED_FILES = JSON.parse(fs.readFileSync(path.join(REPO, 'retired.json'), 'utf8')).files;
+const RETIRED = JSON.parse(fs.readFileSync(path.join(REPO, 'retired.json'), 'utf8'));
+const RETIRED_FILES = RETIRED.files;
 
 const log = lib.logger(DRY);
 const claudeDir = DEST.split(path.sep).join('/');
@@ -104,7 +105,7 @@ function cleanSettings() {
   }
   if (isObj(current.permissions)) {
     for (const kind of ['allow', 'deny']) {
-      const rules = new Set((wanted.permissions || {})[kind] || []);
+      const rules = new Set([...((wanted.permissions || {})[kind] || []), ...(RETIRED.permissions || [])]);
       if (!Array.isArray(current.permissions[kind])) continue;
       current.permissions[kind] = current.permissions[kind].filter((r) => !rules.has(r));
       if (current.permissions[kind].length === 0) delete current.permissions[kind];
@@ -137,7 +138,7 @@ function cleanClaudeMd() {
 }
 
 function removeCopiedFiles() {
-  const rels = [...RETIRED_FILES];
+  const rels = [...RETIRED_FILES, 'claude-setup-state.json'];
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const abs = path.join(dir, e.name);

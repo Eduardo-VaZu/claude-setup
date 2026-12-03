@@ -56,13 +56,16 @@ function env() {
   let s;
   try { s = JSON.parse(read(dest) || '{}'); } catch { return; } // apply-config already reported it
   const keys = RETIRED.env.filter((k) => s.env && k in s.env);
-  if (!keys.length) return;
+  const rules = ['allow', 'deny'].flatMap((kind) => ((s.permissions || {})[kind] || []).filter((r) => (RETIRED.permissions || []).includes(r)).map((r) => [kind, r]));
+  if (!keys.length && !rules.length) return;
   for (const k of keys) delete s.env[k];
+  for (const [kind, r] of rules) s.permissions[kind] = s.permissions[kind].filter((x) => x !== r);
   if (!DRY) {
     lib.backup(dest);
     fs.writeFileSync(dest, JSON.stringify(s, null, 2) + '\n', 'utf8');
   }
-  log(`retired env: ${keys.join(', ')} removed from settings.json`);
+  if (keys.length) log(`retired env: ${keys.join(', ')} removed from settings.json`);
+  if (rules.length) log(`retired permissions: ${rules.map(([, r]) => r).join(', ')} removed from settings.json`);
 }
 
 plugins();

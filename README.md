@@ -62,7 +62,7 @@ My Claude Code environment in a single command, for **Windows**, **macOS** and *
 | Piece | Purpose |
 |---|---|
 | `make install` / `make dry-run` | Installs or updates everything. The installers are thin: tools and shell setup, then `scripts/apply-plugins.js` (plugins), `apply-config.js`, `apply-mcp.js` and `retire.js`, the same Node code on every system |
-| `retired.json` + `scripts/retire.js` | Remove the retired plugins, marketplaces, files and env keys from any machine that still has them |
+| `retired.json` + `scripts/retire.js` | Remove the retired plugins, marketplaces, files, env keys and permission rules from any machine that still has them |
 | `make uninstall` / `make uninstall-dry` | Leave a clean Claude (see [Uninstall](#uninstall)). Asks you to type `yes`, keeps your own settings, and also deletes caveman's and ponytail's state |
 | `scripts/lib.js` | Shared helpers: backups that keep the last 5 copies of each file, file reading, the dry-run logger, the `CLAUDE.md` block markers, and a runner for `claude`/`rtk` that also finds npm's `.cmd` shims on Windows |
 | `make test` / `make validate` | Self-checks for config apply, uninstall, retire, backup pruning, `notify.js` and the `/project` kit (every stack combination, no Docker), plus the mods' own tests |
@@ -150,9 +150,9 @@ It can be run repeatedly: it skips what is already installed and only applies ch
 
 ## How the config is applied
 
-- **`settings.json`**: **merged** into the one you have. Repo values win, lists are combined, and nothing of yours is deleted. A `settings.json.bak-<date>` copy is saved before changing it; only the last 5 copies of each file are kept.
+- **`settings.json`**: **merged** into the one you have. Repo values win, lists are combined, and nothing of yours is deleted: only the rules and env keys this repo added before and no longer has are removed (it remembers them in `~/.claude/claude-setup-state.json`). A `settings.json.bak-<date>` copy is saved before changing it; only the last 5 copies of each file are kept.
 - **`CLAUDE.md`**: the repo content goes inside a `<!-- claude-setup:start -->…<!-- claude-setup:end -->` block. Anything outside the block (yours or RTK's) is kept.
-- **`hooks/`, `output-styles/`, `skills/`, `agents/`, `commands/`**: copied file by file to `~/.claude`. `skills/project/` is mirrored whole: a file removed from the repo is removed there too.
+- **`hooks/`, `output-styles/`, `skills/`, `agents/`, `commands/`**: copied file by file to `~/.claude`. A file removed from the repo is removed there too (`skills/project/` is mirrored whole; the rest by the same state file).
 - **`{{NODE}}`** in `settings.json` is replaced with the absolute path of fnm's default Node, so the hooks don't depend on PATH.
 - **`{{CLAUDE_DIR}}`** in `settings.json` is replaced with each machine's absolute `~/.claude` path, so the status line and hook commands work the same on every system.
 - **Plugins**: each line of `plugins.txt` adds its marketplace (or refreshes it if known) and installs the plugin if it is not installed yet. A `./` source is this repo's own marketplace (`plugins/`).

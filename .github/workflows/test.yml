@@ -1,0 +1,26 @@
+# The Node self-checks on the three systems the installers support.
+# The mods' own tests need the claude CLI (`make test`) and are not run here.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: node scripts/test-config.js
+      - run: node config/skills/project/scripts/render.test.mjs
